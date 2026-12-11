@@ -77,7 +77,7 @@ abaixo e continue.
 3. Cole esta **única linha** e aperte **Enter**:
 
    ```python
-   import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.13.2/td/bootstrap.py").read().decode())
+   import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.14.0/td/bootstrap.py").read().decode())
    ```
 
 Você deve ver:
@@ -144,7 +144,7 @@ Wi-Fi público sem firewall. Desenvolvedores podem reforçar isso — veja
 
 O Claude Desktop (acima) é a rota sem terminal. Para **Claude Code** ou **Cursor**,
 conecte o tdmcp a partir do código-fonte — você vai precisar do
-**[Node.js 20+](https://nodejs.org)**. (O **Codex** tem o próprio passo a passo na
+**[Node.js 22+](https://nodejs.org)**. (O **Codex** tem o próprio passo a passo na
 [página do Codex](/pt/guide/codex); o mesmo build a partir do código-fonte também
 roda o [copiloto local](/pt/guide/local-copilot).)
 

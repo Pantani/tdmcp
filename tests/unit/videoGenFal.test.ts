@@ -13,7 +13,7 @@ const CLIP = "https://cdn.fal.example/out.mp4";
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

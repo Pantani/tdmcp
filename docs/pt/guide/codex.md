@@ -18,7 +18,7 @@ específico do Codex. Para o quadro completo, veja [Instalação](/pt/guide/inst
 
 - **[TouchDesigner](https://derivative.ca/download)** — a edição gratuita
   (não comercial) serve.
-- **[Node.js 20+](https://nodejs.org)** — o Codex roda o servidor tdmcp como um
+- **[Node.js 22+](https://nodejs.org)** — o Codex roda o servidor tdmcp como um
   processo `node` local via stdio.
 - O **Codex CLI** instalado e funcionando (`codex --version`).
 
@@ -80,7 +80,7 @@ mais fácil é arrastar o `.tox` do release — sem Textport
 Enter:
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.13.2/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.14.0/td/bootstrap.py").read().decode())
 ```
 
 Você deve ver `[tdmcp] bridge running on port 9980`. Este é o único passo que tem

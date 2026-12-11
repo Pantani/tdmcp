@@ -24,7 +24,7 @@ const server = setupServer(
   http.get(IMAGE_URL, () => HttpResponse.arrayBuffer(PNG_BYTES.buffer)),
 );
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   capturedAuth = null;

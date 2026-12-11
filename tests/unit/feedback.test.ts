@@ -8,7 +8,7 @@ import { TouchDesignerClient } from "../../src/td-client/touchDesignerClient.js"
 import { makeTdServer, TD_BASE } from "../helpers/tdMock.js";
 
 const server = makeTdServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -58,17 +58,6 @@ describe("feedback engine", () => {
     expect(preview.mimeType).toBe("image/png");
     expect(preview.base64.length).toBeGreaterThan(10);
     expect(preview.width).toBe(320);
-  });
-
-  it("capturePreview skips nonessential work while perform mode is active", async () => {
-    server.use(
-      http.post(`${TD_BASE}/api/exec`, () =>
-        HttpResponse.json({ ok: true, data: { result: null, stdout: '{"perform": true}' } }),
-      ),
-    );
-    await expect(capturePreview(client(), "/project1/viz/out1", 320, 180)).rejects.toThrow(
-      /Perform mode is active/,
-    );
   });
 
   it("verifyNetwork reports node and connection counts", async () => {

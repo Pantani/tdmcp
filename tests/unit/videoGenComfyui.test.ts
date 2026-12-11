@@ -15,7 +15,7 @@ import type { VideoGenRequest } from "../../src/services/videoGen/types.js";
 
 const COMFY = "http://127.0.0.1:8188";
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

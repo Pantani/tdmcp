@@ -49,6 +49,9 @@ optional dependency is absent.
 | `server?` | no | The live `McpServer`, assigned before registration so a few tools can introspect the registry. |
 | `creativeRag?` | no | Optional local Creative RAG service (`TDMCP_RAG_ENABLED=1`); backs read-only `tdmcp://creative/*` resources only. |
 | `projectRag?` | no | Optional local Project RAG service (`TDMCP_RAG_ENABLED=1 && TDMCP_PROJECT_RAG_ENABLED=1`); backs read-only `tdmcp://project/*` resources only. |
+| `deferNonCoreTools?` | no | Set by `TDMCP_TOOL_PROFILE=core`: every tool is registered as under `full`, but only an everyday set is listed until `find_tool` enables the rest. |
+| `toolCatalog?` | no | Every tool registered on this server, filled in during registration; backs `find_tool`. |
+| `buildLog?` | no | Local build log (`TDMCP_BUILD_LOG`); `undefined` when off. `finalize` writes to it. |
 
 This table is descriptive, not the source of truth — `src/tools/types.ts` is.
 The stability **rule** below is what is pinned, not this exact field list (the
@@ -86,6 +89,69 @@ breaks an existing caller.
 
 Any change marked breaking requires a **major** version bump.
 
+## How this is enforced
+
+`npm run api:check` runs as the **Tool API Stability** job in CI and as part of
+`npm run release:check`. It reads the surface from source, using the real tool
+registry and the TypeScript compiler, and compares it with the committed baseline
+in `api-surface/baseline.json`. For each tool it asks whether the new schema still
+accepts everything the baseline accepted. The check fails when:
+
+- a change is breaking under the table above and has not been acknowledged;
+- a custom Zod refinement is added to an existing field, or a `.refine()` or
+  transform is rewritten;
+- `package.json` has moved to a version the baseline does not pin.
+
+Additive changes pass without touching the baseline. A changed default is printed
+as a note, because this policy does not classify it.
+
+### Acknowledging an intentional break
+
+A failing run prints an `id` for each break. To accept one, add it to
+`api-surface/acknowledged-breaks.json` with the reason, in the same PR:
+
+```json
+{
+  "acknowledged": [
+    {
+      "id": "tool:find_td_nodes|.limit|bound-tightened:maximum|d4e5f6a7",
+      "reason": "Caps the result size to protect the bridge. Agreed in #123; major bump planned."
+    }
+  ],
+  "history": []
+}
+```
+
+An `id` includes a hash of the exact change, so an acknowledgement does not cover
+a later, further tightening of the same field. An acknowledgement that no longer
+matches a break fails the check until it is removed. Acknowledging a break does
+not change this policy: it still needs the major bump described above, and it
+still counts against the G1 cycle.
+
+### At each release
+
+Run `npm run api:update` in the same commit as the version bump, so the baseline
+pins what the release ships. It refuses to run while a break is unacknowledged. It
+moves acknowledged breaks to `history` with the version that accepted them, which
+is the record to check when judging a G1 cycle. Copy them into `CHANGELOG.md`.
+
+### What the check cannot see
+
+- **Handler behaviour.** A handler that starts rejecting an input the schema still
+  accepts is not detected.
+- **The inside of a `.superRefine()`.** Zod hides its body in a closure, so adding
+  one is detected but rewriting one is not. Values a `.refine()` captures from an
+  enclosing scope are not compared either.
+- **Types behind `ToolContext` fields.** The field's type text is compared, not the
+  definition of a type it names, such as `TouchDesignerClient`.
+
+A tool counts as deprecated, and so removable without an acknowledgement, only if
+its description starts with `Deprecated`. Removing it in a patch of the minor that
+announced the deprecation still fails.
+
+A Zod upgrade can change what a built-in check accepts. The check reports that as a
+break to review, because it reaches clients the same way a schema edit does.
+
 ## Deprecation policy
 
 Removals are never silent. The policy is **one-minor warn, next-minor remove**:
@@ -122,10 +188,10 @@ completes when that minor, and every tag between it and the baseline, has no
 breaking change against the baseline. A breaking change in any tag, patches
 included, makes that tag the new baseline.
 
-**The current baseline is v0.13.2**, so G1's first part closes when v0.14.0 is
-tagged with no breaking change against it.
+**The current baseline is v0.14.0**, so G1's first part closes when the next tagged
+minor has no breaking change against it.
 
-v0.13.2 reset the clock. It was a patch release, yet it tightened existing fields
+v0.13.2 first reset the clock. It was a patch release, yet it tightened existing fields
 without a major bump, contrary to the guarantee above:
 
 | Tool | Fields tightened in v0.13.2 |
@@ -134,5 +200,11 @@ without a major bump, contrary to the guarantee above:
 | `focus_network_editor` | `paths` |
 | `add_custom_parameters` | `comp_path`, `page`, `params`, including stricter `params[]` entries that now reject unknown keys |
 | `plan_visual` | `description` |
+
+v0.14.0 then reset it again. The Zod 4.4→4.6 bump (#153) makes `z.string().datetime()`
+require a seconds component, so `component_changelog_trail`'s `entry` datetime rejects
+values like `2026-01-01T10:00Z` that passed on v0.13.2. The break is recorded in
+`api-surface/acknowledged-breaks.json` (accepted in baseline 0.14.0), which is why the
+baseline moved to v0.14.0.
 
 These limits stay in place. Calls that fall outside them now fail validation.

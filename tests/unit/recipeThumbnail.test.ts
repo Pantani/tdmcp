@@ -13,7 +13,7 @@ import { Vault } from "../../src/vault/index.js";
 import { makeTdServer, TD_BASE } from "../helpers/tdMock.js";
 
 const server = makeTdServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -55,7 +55,7 @@ describe("captureThumbnail", () => {
   // ── no topPath: cheap no-op, no bridge call ────────────────────────────────
   it("returns a warning and writes nothing when no topPath is given (no bridge call)", async () => {
     await withVault(async (vault) => {
-      // onUnhandledRequest:"error" is set globally — any HTTP request would fail the test,
+      // onUnhandledFrame:"error" is set globally — any HTTP request would fail the test,
       // so reaching this assertion proves no bridge call fired.
       const result = await captureThumbnail(makeClient(), vault, "Recipes", "noTop", {});
       expect(result.imageRel).toBeNull();
@@ -102,11 +102,11 @@ describe("captureThumbnail", () => {
 
   // ── perform-mode skip (capturePreview throws TdApiError) ────────────────────
   it("degrades gracefully when perform mode is active (capturePreview throws)", async () => {
-    // capturePreview probes perform mode via /api/exec reading tdmcp_perform_mode.
-    // Returning perform:true makes it throw before any preview call.
+    // capturePreview reads the stored flag from /api/system.
+    // Returning true makes it throw before any preview call.
     server.use(
-      http.post(`${TD_BASE}/api/exec`, () =>
-        HttpResponse.json({ ok: true, data: { result: null, stdout: '{"perform": true}' } }),
+      http.get(`${TD_BASE}/api/system`, () =>
+        HttpResponse.json({ ok: true, data: { storedPerformMode: true } }),
       ),
     );
 

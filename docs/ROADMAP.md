@@ -10,11 +10,19 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest public release is **v0.13.2**: npm
-`@dpantani/tdmcp@0.13.2` and the GitHub Release (marked Latest, from the `v0.13.2`
-tag) were published on 2026-08-12 UTC. It includes the post-v0.13.1 TD-native discovery
-campaign through Wave 16, and every live-evidence boundary below still applies:
-publishing a release does not upgrade an UNVERIFIED item. The CHANGELOG blocks
+**Where things stand today.** The last tagged and published release is **v0.13.2**
+(npm `@dpantani/tdmcp@0.13.2` + GitHub Release, 2026-08-12 UTC). **v0.14.0 is
+prepared, not yet published:** version, manifests and bootstrap pins are advanced,
+but the `v0.14.0` tag, the npm publish and the GitHub Release follow the release PR's
+merge to `main` — until then the `v0.14.0` install one-liners reference a tag that
+does not exist yet. v0.14.0 collects the accumulated work on top of v0.13.2: the Node
+22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
+the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
+`find_tool`, and the tool API-stability gate. v0.14.0 carries one acknowledged API
+break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
+Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
+live-evidence boundary below still applies: publishing a release does not upgrade an
+UNVERIFIED item. The CHANGELOG blocks
 list every entry; the
 always-current tool list is the
 [Tools reference](/reference/tools). 1.0 is **not** the next minor — the v0.1x
@@ -57,6 +65,35 @@ The project has grown through five arcs:
 ---
 
 ## ✅ Current Release Line
+
+### v0.14.0 — stack modernization, CLI/security fixes, and the API-stability gate
+
+Prepared **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day); the `v0.14.0`
+tag, npm publish and GitHub Release are cut when the release PR merges to `main`. It
+collects the work accumulated on top of v0.13.2. PASS / FAIL / UNVERIFIED boundaries
+are unchanged by the release; it does not add live-verified TouchDesigner behavior.
+
+- **Node 22+/26 stack bump.** tdmcp now requires Node 22.12+ (was 20.19); the Docker
+  image, CI, and release jobs run on Node 26 LTS, with CI also on 22 and 24. The dev
+  toolchain moved to Vitest 5, MSW 3, tsup 9, Biome 2.6, Ruff 0.17 (rules pinned to the
+  pre-0.17 defaults), and current pinned-action majors. TypeScript stays on 6.0.
+- **Security and dependency fixes.** `npm audit` drops from 17 findings to 2, with no
+  production-dependency advisories; `tdmcp init --json` no longer prints the bridge
+  token and emits valid JSON; `tdmcp ask` now behaves as documented and no longer
+  reports an LLM failure as the answer.
+- **python-api resources fixed.** The five `tdmcp://python-api/*` classes that carried
+  literal spaces are now valid, percent-encoded URIs, and the underlying lookup
+  (`get_td_class_details`, `search_python_api`) resolves them.
+- **Local build log, `core` tool profile + `find_tool`, and the tool API-stability
+  gate.** `npm run api:check` (new CI job, part of `release:check`) pins the tool
+  surface against `api-surface/baseline.json`.
+- **API-stability note.** The Zod 4.4→4.6 bump makes `z.string().datetime()` require a
+  seconds component, so `component_changelog_trail`'s `entry` field rejects values like
+  `2026-01-01T10:00Z` that passed on v0.13.2. This is an acknowledged breaking change
+  (recorded in `api-surface/acknowledged-breaks.json`, accepted in baseline 0.14.0), so
+  it resets the G1 stability baseline to v0.14.0.
+- **Codecov coverage reporting** is wired into CI (informational; the repo's own
+  no-regression thresholds stay the authoritative gate).
 
 ### v0.13.2 — TD-native discovery campaign and release realignment
 
@@ -973,7 +1010,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.13.2 release line** on top of it), the
+With the v0.8 line published (and the **v0.14.0 release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1213,10 +1250,12 @@ The contract for a "tdmcp tool" is the `ToolContext` shape
 - ⬜ One full minor release cycle (one tagged minor) with **no breaking change**
   to `ToolContext` or to any existing tool's `inputSchema` (additive optional
   fields are allowed; renames / removals / tightened types / required-field
-  additions are not). **The clock restarted at v0.13.2:** that patch tightened
-  existing fields on `find_td_nodes`, `focus_network_editor`,
-  `add_custom_parameters` and `plan_visual`, so it is the new baseline. This item
-  closes when **v0.14.0** is tagged with no breaking change against v0.13.2; see
+  additions are not). **The clock restarted at v0.13.2, then again at v0.14.0:**
+  v0.13.2 tightened existing fields on `find_td_nodes`, `focus_network_editor`,
+  `add_custom_parameters` and `plan_visual`, and v0.14.0 carries a further
+  acknowledged break — the `component_changelog_trail` `entry` datetime now requires
+  seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 is the new baseline**. This item
+  closes when the next tagged minor has no breaking change against v0.14.0; see
   [when the clock starts](/reference/API_STABILITY#when-the-clock-starts). It is
   the only open G1 item.
 
@@ -1298,18 +1337,30 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   (`tests/smoke/bridgeExecOff.test.ts`) runs every Layer-1/Layer-2 tool's default
   path against a mocked bridge that refuses what `TDMCP_BRIDGE_ALLOW_EXEC=0` refuses,
   and holds the result to `tests/smoke/bridgeExecOff.baseline.json`, which may only
-  shrink. Of 363 tools: 16 clean, 2 placement-only, 51 degraded (return success with
+  shrink. Of 363 tools: 17 clean, 6 placement-only, 46 degraded (return success with
   real work refused), 290 blocked, 4 unverified. Offline only: nothing cooks and
   optional branches don't run, so this is a request-level result, not live proof.
-- ⬜ **Decision needed — this gate is not achievable as written.** The original
-  wording, "keep `/api/exec` working when `ALLOW_EXEC=0`: every Layer-1/Layer-2 tool
-  must build with exec disabled", conflicts with itself (the policy exists to refuse
-  `/api/exec`) and with the bullets above (exec callers "correctly stay on exec").
-  It also can't hold for tools whose purpose is caller code, because the bridge
-  refuses creating `glslTOP`, script and execute DAT operators, and writing DAT text,
-  whichever route is used. Reaching it would take new bridge endpoints for most of
-  the 290 blocked tools, plus a policy call on GLSL. Choose a 1.0 bar, for example a
-  named core set that must be clean, with the rest failing clearly.
+- 🧪 **The Perform-mode preview guard no longer depends on exec.** It reads the stored
+  flag from `GET /api/system?include=storedPerformMode`, falling back to exec only on
+  bridges without that section, and refuses the capture if the state can't be read.
+  Every direct capture path now checks it too, not only `capturePreview`.
+  Previously a refused exec read as "not performing", so previews ran mid-show on
+  exec-off bridges. `get_preview` is now clean in the smoke. Not yet validated against
+  a live TouchDesigner.
+- 🧪 **The 1.0 bar is a named core set, not every tool (decided 2026-11-05).** The
+  original wording, "keep `/api/exec` working when `ALLOW_EXEC=0`: every
+  Layer-1/Layer-2 tool must build with exec disabled", conflicted with itself and
+  can't hold for tools whose purpose is caller code, because the bridge refuses
+  `glslTOP`, script and execute operators and DAT text writes on any route. The smoke
+  now enforces the replacement:
+  - The `core` list in the baseline must build, and may only grow: `create_node_chain`,
+    `connect_nodes`, `set_parameters_batch`, `batch_operations`, `duplicate_network`,
+    `add_custom_parameters`, `insert_operator_at_selection` and `create_container`.
+    Artist-level tools such as `apply_recipe` and `create_audio_reactive` are not in
+    it; adding them takes new endpoints, and a policy call on GLSL.
+  - Every other tool may fail, but must name the policy when it refuses work.
+- ⬜ Remaining before this gate closes: validate the core set and the Perform-mode
+  preview guard on a live exec-off bridge.
 - ✅ Resilience patch — atomic writes, clean HTTP listen failure, event-stream
   close — landed in v0.8.1.
 
