@@ -188,10 +188,10 @@ completes when that minor, and every tag between it and the baseline, has no
 breaking change against the baseline. A breaking change in any tag, patches
 included, makes that tag the new baseline.
 
-**The current baseline is v0.13.2**, so G1's first part closes when v0.14.0 is
-tagged with no breaking change against it.
+**The current baseline is v0.14.0**, so G1's first part closes when the next tagged
+minor has no breaking change against it.
 
-v0.13.2 reset the clock. It was a patch release, yet it tightened existing fields
+v0.13.2 first reset the clock. It was a patch release, yet it tightened existing fields
 without a major bump, contrary to the guarantee above:
 
 | Tool | Fields tightened in v0.13.2 |
@@ -200,5 +200,11 @@ without a major bump, contrary to the guarantee above:
 | `focus_network_editor` | `paths` |
 | `add_custom_parameters` | `comp_path`, `page`, `params`, including stricter `params[]` entries that now reject unknown keys |
 | `plan_visual` | `description` |
+
+v0.14.0 then reset it again. The Zod 4.4→4.6 bump (#153) makes `z.string().datetime()`
+require a seconds component, so `component_changelog_trail`'s `entry` datetime rejects
+values like `2026-01-01T10:00Z` that passed on v0.13.2. The break is recorded in
+`api-surface/acknowledged-breaks.json` (accepted in baseline 0.14.0), which is why the
+baseline moved to v0.14.0.
 
 These limits stay in place. Calls that fall outside them now fail validation.

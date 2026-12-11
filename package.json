@@ -1,7 +1,7 @@
 {
   "name": "@dpantani/tdmcp",
   "mcpName": "io.github.Pantani/tdmcp",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "description": "tdmcp — the TouchDesigner MCP server. Build real TouchDesigner visual systems from plain language with Claude, Cursor, or Codex (Model Context Protocol).",
   "type": "module",
   "license": "MIT",
@@ -133,6 +133,7 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "cross-spawn": "^7.1.2",
     "express": "5.3.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -184,6 +185,7 @@
     "vite-node": {
       "vite": "6.4.6"
     },
-    "minimatch@>=7.0.0 <11.0.1": "11.0.5"
+    "minimatch@>=7.0.0 <11.0.1": "11.0.5",
+    "cross-spawn@>=7.0.0 <7.1.1": "7.1.2"
   }
 }
