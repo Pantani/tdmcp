@@ -17,7 +17,7 @@ whole system built.
 ::: tip Which path is this?
 [Claude Desktop](/guide/install) is the no-terminal route. This page is for running
 tdmcp with a **local model** instead of a paid assistant — it needs
-[Node.js 20+](https://nodejs.org), like the Codex and Cursor paths.
+[Node.js 22+](https://nodejs.org), like the Codex and Cursor paths.
 :::
 
 ## What it's good for
@@ -41,7 +41,7 @@ so nothing has to move.
 
 - **[TouchDesigner](https://derivative.ca/download)** with the bridge on (the same
   one-line step as every client — [see below](#turn-on-the-bridge)).
-- **[Node.js 20+](https://nodejs.org)** — used to launch the copilot.
+- **[Node.js 22+](https://nodejs.org)** — used to launch the copilot.
 - **[Ollama](https://ollama.com)** — the free local model runner. `tdmcp chat`
   starts it for you if it isn't already running.
 
@@ -261,7 +261,7 @@ TouchDesigner. The easiest way is to drag the release `.tox` in — no Textport
 **Textport** (**Dialogs → Textport and DATs**), paste this one line, and press Enter:
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.13.2/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.14.0/td/bootstrap.py").read().decode())
 ```
 
 You should see `[tdmcp] bridge running on port 9980`. See

@@ -18,7 +18,7 @@ import {
 } from "../helpers/aceMock.js";
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -169,7 +169,7 @@ describe("AceStepClient.getJob", () => {
   ])("never follows an audio URL on %s, so the API key cannot leak", async (_name, file) => {
     queryReturning({ status: 1, result: JSON.stringify([{ file, status: 1 }]) });
     const outputDir = aceOutputDir();
-    // onUnhandledRequest:"error" also fails this test if a request goes out.
+    // onUnhandledFrame:"error" also fails this test if a request goes out.
     await expect(makeClient({ outputDir, token: "s3cret" }).getJob("task-1")).rejects.toThrow(
       "unexpected audio URL",
     );

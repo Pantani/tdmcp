@@ -21,7 +21,7 @@ const OUTPUT_DIR = aceOutputDir();
 const WAV_PATH = join(OUTPUT_DIR, "task-1.wav");
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

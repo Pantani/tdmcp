@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HttpResponse, http } from "msw";
-import type { SetupServerApi } from "msw/node";
+import type { SetupServer } from "msw/node";
 
 /** The ACE-Step 1.5 REST contract, as `acestep/api/http/*` answers it upstream. */
 export const ACE_BASE = "http://127.0.0.1:8001";
@@ -47,7 +47,7 @@ export interface AceMockHits {
 }
 
 /** Scripted server: one submit, then `rows` in order (the last one repeats). */
-export function mockAce(server: SetupServerApi, rows: Row[], taskId = "task-1"): AceMockHits {
+export function mockAce(server: SetupServer, rows: Row[], taskId = "task-1"): AceMockHits {
   const hits: AceMockHits = { bodies: [], queries: [], audioRequests: [], submitRequests: [] };
   server.use(
     http.post(`${ACE_BASE}/release_task`, async ({ request }) => {

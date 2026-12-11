@@ -24,7 +24,7 @@ interface CreatedNodeBody {
 }
 
 const server = makeTdServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -147,7 +147,7 @@ describe("generate_music_reactive", () => {
   });
 
   it("disabled gate: aceClient undefined -> friendly error, no TD build attempted", async () => {
-    // No ACE handler and no TD-node override; onUnhandledRequest:"error" would fail
+    // No ACE handler and no TD-node override; onUnhandledFrame:"error" would fail
     // the test if either network was touched. The disabled guard short-circuits first.
     const result = await generateMusicReactiveImpl(makeCtx(undefined), {
       prompt: "anything",

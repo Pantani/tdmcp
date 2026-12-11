@@ -1,0 +1,25 @@
+# Codecov is reporting-only here. The build is gated by the "Coverage Gate" job
+# (vitest v8 thresholds in vitest.config.ts), so Codecov's own checks are
+# informational and never fail a PR.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment:
+  layout: "reach, diff, flags, files"
+  require_changes: false
+
+# Keep the measured surface aligned with vitest's coverage `include`/`exclude`:
+# only src/**/*.ts counts, and the regenerated knowledge base is not source.
+ignore:
+  - "src/knowledge/data"
+  - "dist"
+  - "docs"
+  - "scripts"
+  - "tests"
+  - "td"

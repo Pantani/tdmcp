@@ -6,8 +6,98 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-11
+
 ### Added
 
+- **Codecov coverage reporting.** The Vitest coverage run now also emits
+  `coverage/lcov.info`, and the CI Coverage Gate job uploads it to Codecov
+  (`codecov/codecov-action`, `fail_ci_if_error: false`). Codecov's own project and
+  patch statuses are `informational` in `codecov.yml`, so the authoritative gate
+  stays the repo's own no-regression thresholds; Codecov is reporting only. A
+  coverage badge was added to the README.
+
+### Changed
+
+- **tdmcp now needs Node.js 22.12 or newer** (was 20.19). Node 20 reached end of
+  life in April 2026, and the test toolchain (Vitest 5, MSW 3, tsup 9) no longer runs
+  on it. The Docker image, CI, and release jobs run on Node 26 LTS; CI also tests
+  Node 22 and 24. Builds now target `node22`.
+- **The optional `@lancedb/lancedb` peer accepts 0.30 through 0.41.** The table
+  calls the RAG store makes were checked against 0.41.
+- **Dev toolchain updated:** Vitest 5, MSW 3, ESLint 10, tsup 9,
+  dependency-cruiser 18, chokidar 6, Biome 2.6, Ruff 0.17, uv 0.13, and the
+  current majors of every pinned GitHub Action. TypeScript stays on 6.0: 7.0 has
+  no JavaScript compiler API yet, which typescript-eslint and tsup's type
+  bundling both need.
+- **Ruff's rule set is now pinned** to the families it used by default before 0.17
+  (`E4`, `E7`, `E9`, `F`), with `target-version = "py311"` to match the Python
+  that TouchDesigner embeds. Ruff 0.17's wider defaults would add about 850
+  findings; adopting them is separate work.
+- **`component_changelog_trail` now requires seconds in its `entry` datetime.** The
+  Zod 4.4→4.6 bump makes `z.string().datetime()` reject values without a seconds
+  component, so `2026-01-01T10:00Z` no longer validates; pass
+  `2026-01-01T10:00:00Z`. Recorded as an acknowledged API-surface break.
+
+### Security
+
+- **`npm audit` goes from 17 findings to 2, and production dependencies report
+  none.** Updates and overrides clear the Vite, Vitest, esbuild, minimatch and
+  brace-expansion advisories. Both remaining findings are Zod 3 inside the dev-only
+  `@bottobot/td-mcp` importer. No Zod 3 release fixes it, and the importer only
+  reads that package's own bundled data.
+
+- **`cross-spawn` is pinned to 7.1.2.** A later critical advisory (Windows
+  command/argument injection, `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`,
+  `GHSA-w3gc-668g-rf8f`) covers 7.0.0–7.1.0, which was pulled in transitively under
+  `@modelcontextprotocol/sdk`. It is now a direct dependency at `^7.1.2` — so installs
+  of this package dedupe to the patched version, not only the repository's own tree —
+  alongside an override, and the production audit reports no advisories.
+
+- **`tdmcp init --json` no longer prints the bridge token.** It appeared in the
+  install-bridge instructions written to stdout, and in `detection.existingConfig`
+  when a `tdmcp.json` already held one. `--show-token` still reveals it on request.
+  A token printed by an earlier run may be in shell history or CI logs: rotate it if
+  those are shared.
+
+### Fixed
+
+- **Release packaging no longer breaks when Python bytecode caches are present.**
+  The `prepack` `clean-pycache` script wrote its summary line to stdout, which the
+  release workflow captures as the `npm pack --silent` tarball name; a non-empty
+  cleanup (common after the bridge tests generate `.pyc`) corrupted that name and
+  failed the subsequent `mv`. The script now writes to stderr.
+- **`tdmcp://python-api/*` URIs are valid URIs.** Five classes (`Error DAT`,
+  `OP Viewer COMP`, `Pattern CHOP`, `Replicator COMP`, `td Module`) were listed with
+  literal spaces, which fails `format: uri` in strict clients. They are now
+  percent-encoded and decoded on read. Those five could not be read before either:
+  the lookup looked for `Error DAT.json` while the file is `Error_DAT.json`; that
+  affected `get_td_class_details` and `search_python_api` as well as the resource.
+- **`tdmcp init --json` emits valid JSON.** The install-bridge banner no longer
+  precedes it, and a failed run no longer says to re-run with `--json`.
+- **`tdmcp ask` now behaves as documented.** It checks the endpoint first, starts
+  local Ollama unless `--no-ollama` is set, and exits 3 when the LLM is unreachable.
+  This code never ran outside tests, because the production entry point did not pass
+  it in.
+- **`tdmcp ask` no longer prints an LLM failure as the answer.** The error goes to
+  stderr, or to the `error` field with `answer` empty under `--json`. A missing local
+  model now names the `ollama pull` command.
+
+### Added
+
+- **Local build log** — every build that goes through `finalize` (most Layer 1 tools)
+  is now recorded in `~/.tdmcp/builds/builds.jsonl`, with a preview image: tool and
+  arguments, node types and parameters, wiring, warnings and errors. This starts the
+  corpus for retrieving past projects; nothing reads it back yet. It is local, private
+  (`0600`), redacted, bounded, and never fails a build. **On by default**; set
+  `TDMCP_BUILD_LOG=off` to disable it. See also `TDMCP_BUILD_LOG_DIR` and
+  `TDMCP_BUILD_LOG_MAX_RECORDS`. Tools that bypass `finalize`, including the
+  `connect_*` scaffolds, are not recorded.
+- **`core` tool profile and `find_tool`** — `TDMCP_TOOL_PROFILE=core` lists about 60
+  everyday tools and keeps the rest disabled until the new `find_tool` enables them
+  (notifying the client through `tools/list_changed`). It saves context and is not a
+  security boundary: `safe` and `TDMCP_RAW_PYTHON=off` still remove tools outright.
+  The default stays `full`, so existing clients are unaffected.
 - **Tool API stability gate** — `npm run api:check` (new CI job and part of
   `release:check`) fails when a change breaks the pinned surface in
   `docs/reference/API_STABILITY.md`, compared with the committed
@@ -18,10 +108,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Layer 1 and Layer 2 tool's default path against an msw bridge that refuses what
   a `TDMCP_BRIDGE_ALLOW_EXEC=0` bridge refuses, including code-bearing node
   creation, expression modes, and DAT text writes as well as `/api/exec`. Results
-  are ratcheted against a committed baseline that may only shrink (16 of 363 tools
+  are ratcheted against a committed baseline that may only shrink (17 of 363 tools
   are exec-free today, 290 are blocked), and a shared fixture holds the mock to the
   real Python router. This is an offline check: it does not cook anything, covers
   default paths only, and makes no claim about live TouchDesigner behavior.
+  The smoke enforces a named core set of eight network-building tools that must keep
+  building, and requires other tools to name the policy when it refuses their work.
+
+### Fixed
+
+- **Exec-off refusals no longer disappear inside composed tools** —
+  `moodboard_to_system` and `scaffold_vj_deck` now pass on warnings from the tools
+  they compose, and `connect_comfyui` reports why its `.tox` step failed instead of
+  always saying no candidates were found.
 
 ### Changed
 
@@ -42,6 +141,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   limits stated, closes the G5 per-arc guide item, and corrects stale
   Experimental claims. No live-evidence boundary is upgraded.
 
+### Fixed
+
+- **Flaky HTTP transport integration tests** — the suite no longer hardcodes
+  loopback ports, which could randomly fail CI with `EADDRINUSE`. It now allocates
+  free ports at runtime, reports a failed bridge bind immediately instead of as a
+  hook timeout, and cleans up after incomplete setup. Test code only.
+
 ### Security
 
 - **Production dependency advisories resolved** — bumped
@@ -52,6 +158,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lockfile for transitive `proxy-addr`, `body-parser`, `qs`, `fast-uri`, `hono`,
   `@hono/node-server` and `ip-address`. `npm audit --omit=dev` now reports zero
   vulnerabilities.
+
+### Fixed
+
+- **Preview capture is skipped during a show on exec-off bridges** — the Perform-mode
+  check ran over `/api/exec`, so on a `TDMCP_BRIDGE_ALLOW_EXEC=0` bridge the refusal
+  read as "not performing" and previews rendered mid-show. The check now reads the
+  flag `set_perform_mode` stores through a new opt-in `storedPerformMode` section of
+  `GET /api/system`, and uses exec only on older bridges without it.
+- **Every preview capture now honors Perform mode** — several paths called the bridge
+  directly and rendered during a show on any bridge: `get_inline_preview`, `apply_lut`,
+  `score_build`, `get_preview` with `sample_grid`, `pre_pulses` or `delay_frames`, the
+  enhance-build visual capture, the tutorial companion pack, the copilot's post-mutation
+  sample, the AI party dashboard, and the project RAG analyzer, including the preview
+  `POST /api/project/load` captures on the bridge. Collecting a deferred
+  `get_preview` job is still allowed, because it only returns an existing capture.
+  **Behavior change:** if the state can't be read, the capture is now refused with the
+  reason instead of going ahead. Older bridges with exec disabled get this every time
+  until the bridge is updated with `tdmcp install-bridge`. Build tools still finish
+  and report the missing preview as a warning. The AI party dashboard's live preview
+  panel shows the reason instead of frames while Perform mode is on, without marking
+  TD as failed, and stops writing its status parameters until previews resume. The copilot's sample has no exec fallback, so it reports the preview as
+  unavailable on bridges without the new section.
 
 ## [0.13.2] - 2026-08-11
 
@@ -3503,7 +3631,8 @@ API on its first live run, and is fail-forward (per-item warnings, never throws)
 [0.8.0]: https://github.com/Pantani/tdmcp/compare/v0.7.1...fa7d33c2a8093d85cbad6226f62f28714a0af8fb
 [0.7.1]: https://github.com/Pantani/tdmcp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Pantani/tdmcp/compare/v0.6.1...v0.7.0
-[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Pantani/tdmcp/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/Pantani/tdmcp/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/Pantani/tdmcp/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Pantani/tdmcp/compare/v0.12.0...v0.13.0

@@ -369,6 +369,7 @@ exports[`F4 — ToolExtra plumbing is additive and inert > registers the whole t
   "extract_palette",
   "find_td_nodes",
   "find_td_parameters",
+  "find_tool",
   "focus_network_editor",
   "generate_from_moodboard",
   "generate_library_index",

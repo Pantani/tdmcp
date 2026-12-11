@@ -11,7 +11,7 @@ const DESCRIPTION =
  * bridge is stale relative to the source (the recurring "edited td/ but it didn't take"
  * gotcha) so a confusing class of failures gets a named, actionable message.
  */
-const EXPECTED_BRIDGE_VERSION = "0.13.2";
+const EXPECTED_BRIDGE_VERSION = "0.14.0";
 
 export async function getTdInfoImpl(ctx: ToolContext) {
   const knowledge = ctx.knowledge.stats();
@@ -24,7 +24,7 @@ export async function getTdInfoImpl(ctx: ToolContext) {
       running !== undefined && running !== "unknown" && running !== EXPECTED_BRIDGE_VERSION;
     return jsonResult(
       stale
-        ? `TouchDesigner is connected, but the running bridge is stale (running ${running}, expected ${EXPECTED_BRIDGE_VERSION}). Run reload_bridge or reopen the project.`
+        ? `TouchDesigner is connected, but the running bridge is stale (running ${running}, expected ${EXPECTED_BRIDGE_VERSION}). If you just upgraded tdmcp, reinstall the bridge files first (re-run install-bridge, or the one-paste bootstrap) so td/ on disk is ${EXPECTED_BRIDGE_VERSION}; reload_bridge or reopening the project only re-reads whatever is already on disk.`
         : "TouchDesigner is connected.",
       {
         connected: true,

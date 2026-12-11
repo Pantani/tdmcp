@@ -33,6 +33,9 @@ function walk(dir) {
 }
 
 walk(tdDir);
-process.stdout.write(
+// Write to stderr, not stdout: this runs as the `prepack` hook, and the release
+// workflow captures `npm pack --silent` stdout as the tarball filename. A line on
+// stdout here would be captured into that filename and break the subsequent `mv`.
+process.stderr.write(
   `[clean-pycache] removed ${removed} bytecode cache entr${removed === 1 ? "y" : "ies"} from td/\n`,
 );

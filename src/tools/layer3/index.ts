@@ -31,6 +31,7 @@ import { registerExportSopToSvg } from "./exportSopToSvg.js";
 import { registerExtractPalette } from "./extractPalette.js";
 import { registerFindTdNodes } from "./findTdNodes.js";
 import { registerFindTdParameters } from "./findTdParameters.js";
+import { registerFindTool } from "./findTool.js";
 import { registerGenerateMusic } from "./generateMusic.js";
 import { registerGenerateReadme } from "./generateReadme.js";
 import { registerGetBridgeLogs } from "./getBridgeLogs.js";
@@ -204,4 +205,6 @@ export const layer3Registrars: ToolRegistrar[] = [
   registerGenerateMusic,
   registerSubmitMusicJob,
   registerGetMusicJob,
+  // Discovery for the `core` tool profile:
+  registerFindTool,
 ];

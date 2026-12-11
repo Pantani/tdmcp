@@ -14,7 +14,7 @@ import { makeTdServer } from "../helpers/tdMock.js";
 // tools must still register. Conversely, with ACE off, none register.
 
 const mock = makeTdServer();
-beforeAll(() => mock.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => mock.listen({ onUnhandledFrame: "error" }));
 afterEach(() => mock.resetHandlers());
 afterAll(() => mock.close());
 

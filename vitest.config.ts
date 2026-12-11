@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -5,9 +7,12 @@ export default defineConfig({
     environment: "node",
     globals: true,
     include: ["tests/**/*.test.ts"],
+    // Tests must never write to the real ~/.tdmcp (the build log is on by default).
+    env: { HOME: join(tmpdir(), "tdmcp-vitest-home") },
     coverage: {
       provider: "v8",
-      reporter: ["text", "html"],
+      // "lcov" also writes coverage/lcov.info, uploaded to Codecov in CI.
+      reporter: ["text", "html", "lcov"],
       include: ["src/**/*.ts"],
       exclude: ["src/knowledge/data/**"],
       // G2 coverage gate (no-regression floor): thresholds are locked to the
