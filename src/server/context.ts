@@ -66,12 +66,10 @@ export function buildToolContext(
     (projectRagConfig.enabled
       ? createProjectRagService({ config: projectRagConfig, logger })
       : undefined);
-  const imageGen =
-    overrides.imageGen ??
-    (config.imageGenProvider !== "none" ? resolveImageProvider(config, logger) : undefined);
-  const videoGen =
-    overrides.videoGen ??
-    (config.videoGenProvider !== "none" ? resolveVideoProvider(config, logger) : undefined);
+  // Both resolvers return undefined for provider "none" (and for a missing key),
+  // so the enabled-check lives inside them rather than as a guard here.
+  const imageGen = overrides.imageGen ?? resolveImageProvider(config, logger);
+  const videoGen = overrides.videoGen ?? resolveVideoProvider(config, logger);
   return {
     client: connection.client,
     ...(config.bridgeToken !== undefined ? { bridgeToken: config.bridgeToken } : {}),
