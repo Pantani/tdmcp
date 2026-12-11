@@ -1,3 +1,4 @@
+import { AceStepClient } from "../ace-client/aceStepClient.js";
 import { createBuildRecorder } from "../builds/buildLog.js";
 import {
   type CreativeRagService,
@@ -12,7 +13,7 @@ import {
 } from "../projectRag/index.js";
 import { RecipeLibrary } from "../recipes/loader.js";
 import type { ToolContext } from "../tools/types.js";
-import type { TdmcpConfig } from "../utils/config.js";
+import { aceBaseUrl, type TdmcpConfig } from "../utils/config.js";
 import { createLogger, type Logger } from "../utils/logger.js";
 import { Vault } from "../vault/index.js";
 import { ConnectionManager } from "./connectionManager.js";
@@ -27,8 +28,35 @@ export interface ToolContextOverrides {
   creativeRag?: CreativeRagService;
   /** Override the Project RAG service (tests inject a fake; undefined keeps the config-driven wiring). */
   projectRag?: ProjectRagService;
+  /** Override the ACE-Step client (tests inject a fake; undefined keeps the config-driven wiring). */
+  aceClient?: AceStepClient;
   /** Override fetch (used by the fixture-recorder CLI to wrap bridge calls). */
   fetchImpl?: typeof fetch;
+}
+
+/**
+ * Builds the opt-in ACE-Step client, honoring a test override and keeping the
+ * config-driven construction out of {@link buildToolContext}. Returns undefined
+ * when ACE-Step is disabled (the default), so the music tools stay unregistered.
+ */
+function resolveAceClient(
+  config: TdmcpConfig,
+  logger: Logger,
+  override: AceStepClient | undefined,
+): AceStepClient | undefined {
+  if (override) return override;
+  if (!config.aceEnabled) return undefined;
+  return new AceStepClient({
+    baseUrl: aceBaseUrl(config),
+    token: config.aceToken,
+    outputDir: config.aceOutputDir,
+    timeoutMs: config.aceTimeoutMs,
+    defaultSteps: config.aceDefaultSteps,
+    syncMaxSeconds: config.aceSyncMaxSeconds,
+    rtf: config.aceRtf,
+    pollMs: config.acePollMs,
+    logger,
+  });
 }
 
 /**
@@ -58,6 +86,7 @@ export function buildToolContext(
     (projectRagConfig.enabled
       ? createProjectRagService({ config: projectRagConfig, logger })
       : undefined);
+  const aceClient = resolveAceClient(config, logger, overrides.aceClient);
   return {
     client: connection.client,
     ...(config.bridgeToken !== undefined ? { bridgeToken: config.bridgeToken } : {}),
@@ -84,5 +113,6 @@ export function buildToolContext(
     copilotReceiptsPath: config.copilotReceiptsPath,
     creativeRag,
     projectRag,
+    aceClient,
   };
 }
