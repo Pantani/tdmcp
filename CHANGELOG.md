@@ -62,6 +62,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Release packaging no longer breaks when Python bytecode caches are present.**
+  The `prepack` `clean-pycache` script wrote its summary line to stdout, which the
+  release workflow captures as the `npm pack --silent` tarball name; a non-empty
+  cleanup (common after the bridge tests generate `.pyc`) corrupted that name and
+  failed the subsequent `mv`. The script now writes to stderr.
 - **`tdmcp://python-api/*` URIs are valid URIs.** Five classes (`Error DAT`,
   `OP Viewer COMP`, `Pattern CHOP`, `Replicator COMP`, `td Module`) were listed with
   literal spaces, which fails `format: uri` in strict clients. They are now
