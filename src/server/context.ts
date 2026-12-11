@@ -11,6 +11,10 @@ import {
   toProjectRagConfig,
 } from "../projectRag/index.js";
 import { RecipeLibrary } from "../recipes/loader.js";
+import { resolveImageProvider } from "../services/imageGen/resolve.js";
+import type { ImageProvider } from "../services/imageGen/types.js";
+import { resolveVideoProvider } from "../services/videoGen/resolve.js";
+import type { VideoGenProvider } from "../services/videoGen/types.js";
 import type { ToolContext } from "../tools/types.js";
 import type { TdmcpConfig } from "../utils/config.js";
 import { createLogger, type Logger } from "../utils/logger.js";
@@ -27,6 +31,10 @@ export interface ToolContextOverrides {
   creativeRag?: CreativeRagService;
   /** Override the Project RAG service (tests inject a fake; undefined keeps the config-driven wiring). */
   projectRag?: ProjectRagService;
+  /** Override the hosted image-gen provider (tests inject a fake; undefined keeps config-driven wiring). */
+  imageGen?: ImageProvider;
+  /** Override the video-gen provider (tests inject a fake; undefined keeps config-driven wiring). */
+  videoGen?: VideoGenProvider;
   /** Override fetch (used by the fixture-recorder CLI to wrap bridge calls). */
   fetchImpl?: typeof fetch;
 }
@@ -58,6 +66,10 @@ export function buildToolContext(
     (projectRagConfig.enabled
       ? createProjectRagService({ config: projectRagConfig, logger })
       : undefined);
+  // Both resolvers return undefined for provider "none" (and for a missing key),
+  // so the enabled-check lives inside them rather than as a guard here.
+  const imageGen = overrides.imageGen ?? resolveImageProvider(config, logger);
+  const videoGen = overrides.videoGen ?? resolveVideoProvider(config, logger);
   return {
     client: connection.client,
     ...(config.bridgeToken !== undefined ? { bridgeToken: config.bridgeToken } : {}),
@@ -84,5 +96,10 @@ export function buildToolContext(
     copilotReceiptsPath: config.copilotReceiptsPath,
     creativeRag,
     projectRag,
+    imageGen,
+    imageCacheDir: config.imageCacheDir,
+    videoGen,
+    videoCacheDir: config.videoCacheDir,
+    videoGenTimeoutMs: config.videoGenTimeoutMs,
   };
 }
