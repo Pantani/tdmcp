@@ -24,7 +24,7 @@ export async function getTdInfoImpl(ctx: ToolContext) {
       running !== undefined && running !== "unknown" && running !== EXPECTED_BRIDGE_VERSION;
     return jsonResult(
       stale
-        ? `TouchDesigner is connected, but the running bridge is stale (running ${running}, expected ${EXPECTED_BRIDGE_VERSION}). Run reload_bridge or reopen the project.`
+        ? `TouchDesigner is connected, but the running bridge is stale (running ${running}, expected ${EXPECTED_BRIDGE_VERSION}). If you just upgraded tdmcp, reinstall the bridge files first (re-run install-bridge, or the one-paste bootstrap) so td/ on disk is ${EXPECTED_BRIDGE_VERSION}; reload_bridge or reopening the project only re-reads whatever is already on disk.`
         : "TouchDesigner is connected.",
       {
         connected: true,

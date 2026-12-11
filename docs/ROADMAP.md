@@ -10,12 +10,15 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest release is **v0.14.0** (CHANGELOG dated
-2026-12-11), cut from the accumulated work on top of v0.13.2: the Node 22+/26 stack
-bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix, the
-`init`/`ask` CLI fixes, the local build log, the `core` tool profile with `find_tool`,
-and the tool API-stability gate. The npm `@dpantani/tdmcp` package and the GitHub
-Release are published from the `v0.14.0` tag. v0.14.0 carries one acknowledged API
+**Where things stand today.** The last tagged and published release is **v0.13.2**
+(npm `@dpantani/tdmcp@0.13.2` + GitHub Release, 2026-08-12 UTC). **v0.14.0 is
+prepared, not yet published:** version, manifests and bootstrap pins are advanced,
+but the `v0.14.0` tag, the npm publish and the GitHub Release follow the release PR's
+merge to `main` — until then the `v0.14.0` install one-liners reference a tag that
+does not exist yet. v0.14.0 collects the accumulated work on top of v0.13.2: the Node
+22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
+the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
+`find_tool`, and the tool API-stability gate. v0.14.0 carries one acknowledged API
 break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
 Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
 live-evidence boundary below still applies: publishing a release does not upgrade an
@@ -65,9 +68,10 @@ The project has grown through five arcs:
 
 ### v0.14.0 — stack modernization, CLI/security fixes, and the API-stability gate
 
-Tagged **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day), cut from the
-work accumulated on top of v0.13.2. PASS / FAIL / UNVERIFIED boundaries are unchanged
-by the release; it does not add live-verified TouchDesigner behavior.
+Prepared **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day); the `v0.14.0`
+tag, npm publish and GitHub Release are cut when the release PR merges to `main`. It
+collects the work accumulated on top of v0.13.2. PASS / FAIL / UNVERIFIED boundaries
+are unchanged by the release; it does not add live-verified TouchDesigner behavior.
 
 - **Node 22+/26 stack bump.** tdmcp now requires Node 22.12+ (was 20.19); the Docker
   image, CI, and release jobs run on Node 26 LTS, with CI also on 22 and 24. The dev

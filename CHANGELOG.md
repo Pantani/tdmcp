@@ -47,10 +47,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `@bottobot/td-mcp` importer. No Zod 3 release fixes it, and the importer only
   reads that package's own bundled data.
 
-- **`cross-spawn` is pinned to 7.1.2 via an override.** A later critical advisory
-  (Windows command/argument injection, `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`,
-  `GHSA-w3gc-668g-rf8f`) covers 7.0.0–7.1.0, which `@modelcontextprotocol/sdk` pulled
-  in transitively. The override keeps the production tree reporting no advisories.
+- **`cross-spawn` is pinned to 7.1.2.** A later critical advisory (Windows
+  command/argument injection, `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`,
+  `GHSA-w3gc-668g-rf8f`) covers 7.0.0–7.1.0, which was pulled in transitively under
+  `@modelcontextprotocol/sdk`. It is now a direct dependency at `^7.1.2` — so installs
+  of this package dedupe to the patched version, not only the repository's own tree —
+  alongside an override, and the production audit reports no advisories.
 
 - **`tdmcp init --json` no longer prints the bridge token.** It appeared in the
   install-bridge instructions written to stdout, and in `detection.existingConfig`
