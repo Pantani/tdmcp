@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Codecov coverage reporting.** The Vitest coverage run now also emits
+  `coverage/lcov.info`, and the CI Coverage Gate job uploads it to Codecov
+  (`codecov/codecov-action`, `fail_ci_if_error: false`). Codecov's own project and
+  patch statuses are `informational` in `codecov.yml`, so the authoritative gate
+  stays the repo's own no-regression thresholds; Codecov is reporting only. A
+  coverage badge was added to the README.
+
 ### Changed
 
 - **tdmcp now needs Node.js 22.12 or newer** (was 20.19). Node 20 reached end of

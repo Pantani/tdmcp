@@ -11,7 +11,8 @@ export default defineConfig({
     env: { HOME: join(tmpdir(), "tdmcp-vitest-home") },
     coverage: {
       provider: "v8",
-      reporter: ["text", "html"],
+      // "lcov" also writes coverage/lcov.info, uploaded to Codecov in CI.
+      reporter: ["text", "html", "lcov"],
       include: ["src/**/*.ts"],
       exclude: ["src/knowledge/data/**"],
       // G2 coverage gate (no-regression floor): thresholds are locked to the
