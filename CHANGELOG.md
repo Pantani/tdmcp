@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-11
+
 ### Added
 
 - **Codecov coverage reporting.** The Vitest coverage run now also emits
@@ -32,6 +34,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`E4`, `E7`, `E9`, `F`), with `target-version = "py311"` to match the Python
   that TouchDesigner embeds. Ruff 0.17's wider defaults would add about 850
   findings; adopting them is separate work.
+- **`component_changelog_trail` now requires seconds in its `entry` datetime.** The
+  Zod 4.4→4.6 bump makes `z.string().datetime()` reject values without a seconds
+  component, so `2026-01-01T10:00Z` no longer validates; pass
+  `2026-01-01T10:00:00Z`. Recorded as an acknowledged API-surface break.
 
 ### Security
 
@@ -3589,7 +3595,8 @@ API on its first live run, and is fail-forward (per-item warnings, never throws)
 [0.8.0]: https://github.com/Pantani/tdmcp/compare/v0.7.1...fa7d33c2a8093d85cbad6226f62f28714a0af8fb
 [0.7.1]: https://github.com/Pantani/tdmcp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Pantani/tdmcp/compare/v0.6.1...v0.7.0
-[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Pantani/tdmcp/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/Pantani/tdmcp/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/Pantani/tdmcp/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Pantani/tdmcp/compare/v0.12.0...v0.13.0
