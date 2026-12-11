@@ -10,11 +10,16 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest public release is **v0.13.2**: npm
-`@dpantani/tdmcp@0.13.2` and the GitHub Release (marked Latest, from the `v0.13.2`
-tag) were published on 2026-08-12 UTC. It includes the post-v0.13.1 TD-native discovery
-campaign through Wave 16, and every live-evidence boundary below still applies:
-publishing a release does not upgrade an UNVERIFIED item. The CHANGELOG blocks
+**Where things stand today.** The latest release is **v0.14.0** (CHANGELOG dated
+2026-12-11), cut from the accumulated work on top of v0.13.2: the Node 22+/26 stack
+bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix, the
+`init`/`ask` CLI fixes, the local build log, the `core` tool profile with `find_tool`,
+and the tool API-stability gate. The npm `@dpantani/tdmcp` package and the GitHub
+Release are published from the `v0.14.0` tag. v0.14.0 carries one acknowledged API
+break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
+Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
+live-evidence boundary below still applies: publishing a release does not upgrade an
+UNVERIFIED item. The CHANGELOG blocks
 list every entry; the
 always-current tool list is the
 [Tools reference](/reference/tools). 1.0 is **not** the next minor — the v0.1x
@@ -57,6 +62,34 @@ The project has grown through five arcs:
 ---
 
 ## ✅ Current Release Line
+
+### v0.14.0 — stack modernization, CLI/security fixes, and the API-stability gate
+
+Tagged **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day), cut from the
+work accumulated on top of v0.13.2. PASS / FAIL / UNVERIFIED boundaries are unchanged
+by the release; it does not add live-verified TouchDesigner behavior.
+
+- **Node 22+/26 stack bump.** tdmcp now requires Node 22.12+ (was 20.19); the Docker
+  image, CI, and release jobs run on Node 26 LTS, with CI also on 22 and 24. The dev
+  toolchain moved to Vitest 5, MSW 3, tsup 9, Biome 2.6, Ruff 0.17 (rules pinned to the
+  pre-0.17 defaults), and current pinned-action majors. TypeScript stays on 6.0.
+- **Security and dependency fixes.** `npm audit` drops from 17 findings to 2, with no
+  production-dependency advisories; `tdmcp init --json` no longer prints the bridge
+  token and emits valid JSON; `tdmcp ask` now behaves as documented and no longer
+  reports an LLM failure as the answer.
+- **python-api resources fixed.** The five `tdmcp://python-api/*` classes that carried
+  literal spaces are now valid, percent-encoded URIs, and the underlying lookup
+  (`get_td_class_details`, `search_python_api`) resolves them.
+- **Local build log, `core` tool profile + `find_tool`, and the tool API-stability
+  gate.** `npm run api:check` (new CI job, part of `release:check`) pins the tool
+  surface against `api-surface/baseline.json`.
+- **API-stability note.** The Zod 4.4→4.6 bump makes `z.string().datetime()` require a
+  seconds component, so `component_changelog_trail`'s `entry` field rejects values like
+  `2026-01-01T10:00Z` that passed on v0.13.2. This is an acknowledged breaking change
+  (recorded in `api-surface/acknowledged-breaks.json`, accepted in baseline 0.14.0), so
+  it resets the G1 stability baseline to v0.14.0.
+- **Codecov coverage reporting** is wired into CI (informational; the repo's own
+  no-regression thresholds stay the authoritative gate).
 
 ### v0.13.2 — TD-native discovery campaign and release realignment
 
@@ -968,7 +1001,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.13.2 release line** on top of it), the
+With the v0.8 line published (and the **v0.14.0 release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1208,10 +1241,12 @@ The contract for a "tdmcp tool" is the `ToolContext` shape
 - ⬜ One full minor release cycle (one tagged minor) with **no breaking change**
   to `ToolContext` or to any existing tool's `inputSchema` (additive optional
   fields are allowed; renames / removals / tightened types / required-field
-  additions are not). **The clock restarted at v0.13.2:** that patch tightened
-  existing fields on `find_td_nodes`, `focus_network_editor`,
-  `add_custom_parameters` and `plan_visual`, so it is the new baseline. This item
-  closes when **v0.14.0** is tagged with no breaking change against v0.13.2; see
+  additions are not). **The clock restarted at v0.13.2, then again at v0.14.0:**
+  v0.13.2 tightened existing fields on `find_td_nodes`, `focus_network_editor`,
+  `add_custom_parameters` and `plan_visual`, and v0.14.0 carries a further
+  acknowledged break — the `component_changelog_trail` `entry` datetime now requires
+  seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 is the new baseline**. This item
+  closes when the next tagged minor has no breaking change against v0.14.0; see
   [when the clock starts](/reference/API_STABILITY#when-the-clock-starts). It is
   the only open G1 item.
 
