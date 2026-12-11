@@ -35,6 +35,31 @@ export interface ToolContextOverrides {
 }
 
 /**
+ * Builds the opt-in ACE-Step client, honoring a test override and keeping the
+ * config-driven construction out of {@link buildToolContext}. Returns undefined
+ * when ACE-Step is disabled (the default), so the music tools stay unregistered.
+ */
+function resolveAceClient(
+  config: TdmcpConfig,
+  logger: Logger,
+  override: AceStepClient | undefined,
+): AceStepClient | undefined {
+  if (override) return override;
+  if (!config.aceEnabled) return undefined;
+  return new AceStepClient({
+    baseUrl: aceBaseUrl(config),
+    token: config.aceToken,
+    outputDir: config.aceOutputDir,
+    timeoutMs: config.aceTimeoutMs,
+    defaultSteps: config.aceDefaultSteps,
+    syncMaxSeconds: config.aceSyncMaxSeconds,
+    rtf: config.aceRtf,
+    pollMs: config.acePollMs,
+    logger,
+  });
+}
+
+/**
  * Assembles the shared {@link ToolContext} that backs every tool handler. Both
  * the MCP server and the agent CLI build their context here, so the two surfaces
  * stay on the same core (client + knowledge + recipes) without duplicating wiring.
@@ -61,21 +86,7 @@ export function buildToolContext(
     (projectRagConfig.enabled
       ? createProjectRagService({ config: projectRagConfig, logger })
       : undefined);
-  const aceClient =
-    overrides.aceClient ??
-    (config.aceEnabled
-      ? new AceStepClient({
-          baseUrl: aceBaseUrl(config),
-          token: config.aceToken,
-          outputDir: config.aceOutputDir,
-          timeoutMs: config.aceTimeoutMs,
-          defaultSteps: config.aceDefaultSteps,
-          syncMaxSeconds: config.aceSyncMaxSeconds,
-          rtf: config.aceRtf,
-          pollMs: config.acePollMs,
-          logger,
-        })
-      : undefined);
+  const aceClient = resolveAceClient(config, logger, overrides.aceClient);
   return {
     client: connection.client,
     ...(config.bridgeToken !== undefined ? { bridgeToken: config.bridgeToken } : {}),
