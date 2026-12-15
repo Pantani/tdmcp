@@ -191,10 +191,9 @@ completes when that minor, and every tag between it and the baseline, has no
 breaking change against the baseline. A breaking change in any tag, patches
 included, makes that tag the new baseline.
 
-**The current baseline is v0.14.0**, so G1's first part closes when the next tagged
-minor has no breaking change against it. v0.15.0 is prepared as that minor: it only
-adds tools and optional `ToolContext` fields, so the cycle completes once `v0.15.0` is
-tagged.
+**The cycle that started at v0.14.0 is complete.** v0.15.0 is the next tagged minor and
+only adds tools and optional `ToolContext` fields, so G1's first part is done. A later
+breaking change would still start a new cycle.
 
 v0.13.2 first reset the clock. It was a patch release, yet it tightened existing fields
 without a major bump, contrary to the guarantee above:
