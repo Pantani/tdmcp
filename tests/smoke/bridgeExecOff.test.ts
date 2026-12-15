@@ -105,9 +105,11 @@ const ARG_OVERRIDES: Record<string, Record<string, unknown>> = {
   create_preset_morph: { target_path: "/project1/smoke" },
   create_scheduler: { target: "/project1/smoke" },
   drive_streamdiffusion: { tox_path: TOX },
+  // A recipe without expressions, so this measures the tool. Recipes that carry them are
+  // refused here just as they are in apply_recipe, which keeps its own baseline entry.
   evolve_parameters: {
-    genes: { "level.opacity": ["0.5", "1"] },
-    build_target: "audio_reactive_basic",
+    genes: { "grade_level.brightness1": ["0.5", "1"] },
+    build_target: "color_grade_basic",
     fitness_target_path: "out1",
     population: 2,
     generations: 1,

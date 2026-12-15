@@ -4,9 +4,12 @@
  * instead of every node piling up at the same coordinate.
  *
  * Positions are written through TouchDesigner's `nodeX`/`nodeY` *attributes* (not
- * parameters), so they have no structured setter and are applied via a small Python
- * snippet — the same exec-for-attributes pattern used elsewhere for `numBlocks`.
+ * parameters). `POST /api/layout` sets them; the Python snippets below are the fallback
+ * for bridges that predate that route.
  */
+
+import type { TouchDesignerClient } from "../td-client/touchDesignerClient.js";
+import { tryEndpoint } from "../td-client/types.js";
 
 /** Horizontal gap between successive data-flow layers, in TD network units. */
 const X_STEP = 200;
@@ -176,4 +179,28 @@ export function placeInGridScript(parentPath: string, nodePath: string): string 
     "    _new.nodeX = (_k // _rows) * _cw",
     "    _new.nodeY = -((_k % _rows) * _ch)",
   ].join("\n");
+}
+
+/** Moves nodes to explicit positions, carrying their docked DATs along. */
+export async function applyPositions(
+  client: TouchDesignerClient,
+  positions: Positions,
+  includeDocked = true,
+): Promise<void> {
+  await tryEndpoint<unknown>(
+    () => client.applyLayout(positions, includeDocked),
+    () => client.executePythonScript(layoutScript(positions, includeDocked), false),
+  );
+}
+
+/** Tiles a just-created node into the first free grid cell among its siblings. */
+export async function placeInGrid(
+  client: TouchDesignerClient,
+  parentPath: string,
+  nodePath: string,
+): Promise<void> {
+  await tryEndpoint<unknown>(
+    () => client.applyLayout({ [nodePath]: "auto" }, false),
+    () => client.executePythonScript(placeInGridScript(parentPath, nodePath), false),
+  );
 }

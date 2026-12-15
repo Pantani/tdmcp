@@ -43,6 +43,7 @@ import {
   type CaptureAdvancedInput,
   CodeSearchResultSchema,
   ConnectResultSchema,
+  ControlPanelReportSchema,
   type CreateNodeInput,
   CreateNodeInputSchema,
   CustomParameterLifecycleResultSchema,
@@ -61,6 +62,7 @@ import {
   InfoSchema,
   InteractionStatusSchema,
   InteractionSummarySchema,
+  LayoutResultSchema,
   MethodResultSchema,
   NodeDetailSchema,
   NodeErrorsSchema,
@@ -2243,6 +2245,27 @@ export class TouchDesignerClient {
       max_lines: maxLines,
       scope,
     });
+  }
+
+  // --- Node placement (survives TDMCP_BRIDGE_ALLOW_EXEC=0) ---
+  /** Move nodes in the network editor; `"auto"` picks the first free grid cell. */
+  applyLayout(positions: Record<string, [number, number] | "auto">, includeDocked = true) {
+    return this.request("POST", "/api/layout", LayoutResultSchema, {
+      positions,
+      include_docked: includeDocked,
+    });
+  }
+
+  // --- Control panel (survives TDMCP_BRIDGE_ALLOW_EXEC=0) ---
+  /** Append custom parameters to a COMP and bind them. The bridge writes the binding
+   * expressions, so no caller code crosses the wire. Callers own the exec fallback. */
+  buildControlPanel(path: string, page: string, controls: readonly object[]) {
+    return this.request(
+      "POST",
+      `/api/nodes/${segment(path)}/control_panel`,
+      ControlPanelReportSchema,
+      { page, controls },
+    );
   }
 
   // --- Node save (survives TDMCP_BRIDGE_ALLOW_EXEC=0) ---

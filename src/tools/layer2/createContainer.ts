@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { placeInGridScript } from "../layout.js";
+import { placeInGrid } from "../layout.js";
 import { guardTd, jsonResult } from "../result.js";
 import type { ToolContext, ToolRegistrar } from "../types.js";
 
@@ -31,7 +31,7 @@ export async function createContainerImpl(ctx: ToolContext, args: CreateContaine
       });
       // Tile it into the 2D grid clear of existing siblings (cosmetic — never block creation).
       try {
-        await ctx.client.executePythonScript(placeInGridScript(args.parent_path, node.path), false);
+        await placeInGrid(ctx.client, args.parent_path, node.path);
       } catch (err) {
         ctx.logger.debug("container placement skipped", { err: String(err) });
       }

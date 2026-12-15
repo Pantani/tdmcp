@@ -1,5 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it, vi } from "vitest";
+import { TdApiError } from "../../src/td-client/types.js";
 import {
   autoUiFromParamsImpl,
   inferControlsFromNode,
@@ -98,6 +99,10 @@ describe("autoUiFromParamsImpl", () => {
           name: "noise1",
           parameters: { amplitude: 0.5, seed: 1 },
         })),
+        // An older bridge: the panel falls back to the script these tests decode.
+        buildControlPanel: vi.fn(async () => {
+          throw new TdApiError("Unsupported POST /api/nodes/x/control_panel", { status: 400 });
+        }),
         executePythonScript: exec,
       },
       logger: silentLogger,

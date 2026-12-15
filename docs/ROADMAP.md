@@ -965,7 +965,7 @@ they're considered solid.
   and prompt assembly are unit-tested; output quality is gated on a stable
   multimodal endpoint — see *Out of scope* below. The Wave 13-14 exact-model vision
   evidence covers `enhance_build.visualCritique` only, not these two tools.
-- **AI media lane, merged but not yet released or live-tested**: `create_ai_texture`,
+- **AI media lane, not yet released or live-tested**: `create_ai_texture`,
   `create_ai_backdrop`, `create_ai_video`, `create_ai_video_backdrop` and
   `evolve_parameters`. Offline-tested only; the fal and ComfyUI contracts, Movie File
   In playback and the `evolve_parameters` cook and scoring loop still need a run against
@@ -1054,10 +1054,8 @@ tracks what is coming next, distinct from what has shipped.
   [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
   (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
   `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
-  experimental offline `evolve_parameters`. Typecheck, build, Biome and the unit
-  suite pass, but the offline `Bridge Exec OFF Smoke` check currently **fails** on
-  CI (head `0ab9ed21`), so this branch is not green yet; UNVERIFIED live (needs
-  TouchDesigner + a GPU).
+  experimental offline `evolve_parameters`. Its default paths no longer need bridge
+  exec; UNVERIFIED live (needs TouchDesigner + a GPU).
 
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
@@ -1363,8 +1361,9 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   (`tests/smoke/bridgeExecOff.test.ts`) runs every Layer-1/Layer-2 tool's default
   path against a mocked bridge that refuses what `TDMCP_BRIDGE_ALLOW_EXEC=0` refuses,
   and holds the result to `tests/smoke/bridgeExecOff.baseline.json`, which may only
-  shrink. Of 363 tools: 17 clean, 6 placement-only, 46 degraded (return success with
-  real work refused), 290 blocked, 4 unverified. Offline only: nothing cooks and
+  shrink. Of 368 tools: 42 clean, 0 placement-only, 35 degraded (return success with
+  real work refused), 287 blocked, 4 unverified. Control panels and node placement now
+  have their own routes (`POST /api/nodes/{path}/control_panel`, `POST /api/layout`). Offline only: nothing cooks and
   optional branches don't run, so this is a request-level result, not live proof.
 - 🧪 **The Perform-mode preview guard no longer depends on exec.** It reads the stored
   flag from `GET /api/system?include=storedPerformMode`, falling back to exec only on

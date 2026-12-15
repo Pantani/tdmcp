@@ -50,6 +50,7 @@ export const olderBridgeNotFoundHandlers = [
   http.get(`${TD_BASE}/api/nodes/:seg/text`, notFound),
   http.put(`${TD_BASE}/api/nodes/:seg/text`, notFound),
   http.post(`${TD_BASE}/api/connect`, notFound),
+  http.post(`${TD_BASE}/api/layout`, notFound),
   http.post(`${TD_BASE}/api/disconnect`, notFound),
   http.get(`${TD_BASE}/api/logs`, notFound),
   http.post(`${TD_BASE}/api/transport`, notFound),
@@ -66,6 +67,7 @@ export const olderBridgeNotFoundHandlers = [
   http.post(`${TD_BASE}/api/param_modes/batch`, notFound),
   // Roadmap Wave 2 first-class endpoints — same 404-then-fallback default.
   http.post(`${TD_BASE}/api/nodes/:seg/save`, notFound),
+  http.post(`${TD_BASE}/api/nodes/:seg/control_panel`, notFound),
   http.post(`${TD_BASE}/api/duplicate`, notFound),
   http.get(`${TD_BASE}/api/optypes`, notFound),
   http.get(`${TD_BASE}/api/nodes/search`, notFound),

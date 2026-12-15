@@ -1,5 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it, vi } from "vitest";
+import { TdApiError } from "../../src/td-client/types.js";
 import {
   createCompanionSurfaceImpl,
   createCompanionSurfaceSchema,
@@ -58,6 +59,10 @@ function makeCtx() {
         name: "noise1",
         parameters: { amplitude: 0.5, seed: 2, label: "main" },
       })),
+      // An older bridge: the panel falls back to the script these tests decode.
+      buildControlPanel: vi.fn(async () => {
+        throw new TdApiError("Unsupported POST /api/nodes/x/control_panel", { status: 400 });
+      }),
       executePythonScript: exec,
       getInfo: vi.fn(async () => ({ td_version: "2025.32820", bridge_version: "0.13.0" })),
       getNetworkErrors: vi.fn(async () => ({ errors: [] })),

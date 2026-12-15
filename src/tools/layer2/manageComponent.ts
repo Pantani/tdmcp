@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { placeInGridScript } from "../layout.js";
+import { placeInGrid } from "../layout.js";
 import { buildPayloadScript, parsePythonReport } from "../pythonReport.js";
 import { errorResult, guardTd, jsonResult } from "../result.js";
 import type { ToolContext, ToolRegistrar } from "../types.js";
@@ -173,10 +173,7 @@ export async function manageComponentImpl(ctx: ToolContext, rawArgs: ManageCompo
       // A freshly loaded .tox lands at the origin; tile it into the grid (cosmetic).
       if (args.action === "load" && report.loaded && !report.fatal) {
         try {
-          await ctx.client.executePythonScript(
-            placeInGridScript(args.parent_path, report.loaded),
-            false,
-          );
+          await placeInGrid(ctx.client, args.parent_path, report.loaded);
         } catch (err) {
           ctx.logger.debug("component placement skipped", { err: String(err) });
         }

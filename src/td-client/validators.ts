@@ -1552,6 +1552,32 @@ export const SaveNodeSchema = z.object({
 });
 export type TdSaveNode = z.infer<typeof SaveNodeSchema>;
 
+// --- Node placement (POST /api/layout) — survives ALLOW_EXEC=0 ---
+export const LayoutResultSchema = z.object({
+  moved: z.array(z.string()),
+  missing: z.array(z.string()),
+});
+
+// --- Control panel (POST /api/nodes/<path>/control_panel) — survives ALLOW_EXEC=0 ---
+// Same report the create_control_panel script prints, so both paths are interchangeable.
+export const ControlPanelReportSchema = z.object({
+  comp: z.string(),
+  page: z.string(),
+  created: z.array(
+    z.object({
+      control: z.string(),
+      name: z.string(),
+      type: z.string(),
+      pars: z.array(z.string()),
+      value: z.unknown(),
+    }),
+  ),
+  bound: z.array(z.object({ control: z.string(), target: z.string() })),
+  warnings: z.array(z.string()),
+  fatal: z.string().optional(),
+});
+export type TdControlPanelReport = z.infer<typeof ControlPanelReportSchema>;
+
 // --- Node/subtree duplicate (POST /api/duplicate) — survives ALLOW_EXEC=0 ---
 // `parent.copy(src[, name])` preserves the source's internal wires + params.
 export const DuplicateNodeSchema = z.object({

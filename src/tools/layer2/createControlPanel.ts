@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { tryEndpoint } from "../../td-client/types.js";
+import type { TdControlPanelReport } from "../../td-client/validators.js";
 import { buildPayloadScript, parsePythonReport } from "../pythonReport.js";
 import { errorResult, guardTd, jsonResult } from "../result.js";
 import type { ToolContext, ToolRegistrar } from "../types.js";
@@ -56,18 +58,8 @@ export function toTdCustomParameterName(value: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1).toLowerCase()}`;
 }
 
-interface ControlReport {
-  comp: string;
-  page: string;
-  created: Array<{ control: string; name: string; type: string; pars: string[]; value: unknown }>;
-  bound: Array<{ control: string; target: string }>;
-  warnings: string[];
-  fatal?: string;
-}
-
-// The whole panel is built in one Python pass: appending custom parameters is an
-// attribute-level operation with no structured bridge endpoint, and doing it in a
-// single script keeps the page/parameter/binding work atomic. `ParMode` is *not*
+// Fallback for bridges that predate POST /api/nodes/<path>/control_panel; keep it in step
+// with td/modules/mcp/services/control_panel_service.py. `ParMode` is *not*
 // injected into the bridge's exec globals, so the expression-mode enum is derived
 // from a live parameter (`type(par.mode)`) instead of imported.
 const PANEL_SCRIPT = `
@@ -224,21 +216,30 @@ export function buildPanelScript(payload: object): string {
   return buildPayloadScript(PANEL_SCRIPT, payload);
 }
 
-export function parseReport(stdout: string | undefined): ControlReport {
-  return parsePythonReport<ControlReport>(stdout);
+export function parseReport(stdout: string | undefined): TdControlPanelReport {
+  return parsePythonReport<TdControlPanelReport>(stdout);
+}
+
+/** Builds a panel through the first-class route, or the script on an older bridge. */
+export async function applyControlPanel(
+  ctx: ToolContext,
+  comp: string,
+  page: string,
+  controls: ControlSpec[],
+): Promise<TdControlPanelReport> {
+  return tryEndpoint(
+    () => ctx.client.buildControlPanel(comp, page, controls),
+    async () => {
+      const script = buildPanelScript({ comp, page, controls });
+      const exec = await ctx.client.executePythonScript(script, true);
+      return parseReport(exec.stdout);
+    },
+  );
 }
 
 export async function createControlPanelImpl(ctx: ToolContext, args: CreateControlPanelArgs) {
   return guardTd(
-    async () => {
-      const script = buildPanelScript({
-        comp: args.comp_path,
-        page: args.page,
-        controls: args.controls,
-      });
-      const exec = await ctx.client.executePythonScript(script, true);
-      return parseReport(exec.stdout);
-    },
+    () => applyControlPanel(ctx, args.comp_path, args.page, args.controls),
     (report) => {
       if (report.fatal) {
         return errorResult(`Could not build control panel: ${report.fatal}`, report);

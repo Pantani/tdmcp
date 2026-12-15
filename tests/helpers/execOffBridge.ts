@@ -119,6 +119,15 @@ const currentBridgeHandlers = [
       request_fingerprint: "exec-off-smoke",
     }),
   ),
+  http.post(`${TD_BASE}/api/layout`, async ({ request }) => {
+    const body = (await request.clone().json()) as { positions: Record<string, unknown> };
+    return ok({ moved: Object.keys(body.positions), missing: [] });
+  }),
+  http.post(`${TD_BASE}/api/nodes/:seg/control_panel`, async ({ params, request }) => {
+    const body = (await request.clone().json()) as Record<string, unknown>;
+    const comp = decodedSeg(params);
+    return ok({ comp, page: body.page ?? "Controls", created: [], bound: [], warnings: [] });
+  }),
   http.post(`${TD_BASE}/api/editor/insert`, async ({ request }) => {
     const body = (await request.clone().json()) as Record<string, unknown>;
     const type = String(body.type);

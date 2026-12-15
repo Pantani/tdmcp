@@ -324,6 +324,21 @@
     },
     {
       "method": "POST",
+      "path": "/api/layout",
+      "body": {
+        "positions": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/nodes/project1/base1/control_panel",
+      "body": {
+        "page": "Controls",
+        "controls": []
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/param_modes/batch",
       "body": {
         "items": []
