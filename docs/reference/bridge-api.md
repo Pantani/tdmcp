@@ -48,6 +48,10 @@ bridge. Advanced exports can use `--palette-dir <path>` and
 import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
 ```
 
+If you get `HTTP Error 404`, that version's tag is still being published. Replace the
+version in the URL with the one on the
+[latest release](https://github.com/Pantani/tdmcp/releases/latest) page and paste it again.
+
 Downloads the bridge to `~/tdmcp-bridge/modules` and starts it on port 9980.
 (Needs the repo reachable; if it's private, use B or C.)
 

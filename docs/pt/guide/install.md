@@ -80,6 +80,10 @@ abaixo e continue.
    import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
    ```
 
+   Se aparecer `HTTP Error 404`, a tag dessa versão ainda está sendo publicada. Troque a
+   versão na URL pela que aparece na página da
+   [última release](https://github.com/Pantani/tdmcp/releases/latest) e cole de novo.
+
 Você deve ver:
 
 ```
