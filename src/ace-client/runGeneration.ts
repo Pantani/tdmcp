@@ -193,6 +193,24 @@ function statusMessage(st: JobStatus, elapsedSeconds: number): string {
 }
 
 /**
+ * Re-wraps a recoverable poll failure (timeout, API error, or dropped connection)
+ * so its message names the submitted job id and the recovery path. Errors that
+ * already name the job, and anything that isn't a recognized ACE error, pass
+ * through unchanged.
+ */
+function withJobIdHint(err: unknown, jobId: string): unknown {
+  const recoverable =
+    err instanceof AceTimeoutError ||
+    err instanceof AceApiError ||
+    err instanceof AceConnectionError;
+  if (!recoverable || err.message.includes(jobId)) return err;
+  const hint = `${err.message} Job ${jobId} may still be running on the server; collect it with get_music_job {job_id:"${jobId}"}.`;
+  if (err instanceof AceTimeoutError) return new AceTimeoutError(hint, { cause: err });
+  if (err instanceof AceApiError) return new AceApiError(hint, { status: err.status, cause: err });
+  return new AceConnectionError(hint, { cause: err });
+}
+
+/**
  * Polls one job, but makes sure a `getJob` transport failure (a `/query_result`
  * timeout, a dropped connection, or an error response) carries the submitted job
  * id and the recovery path. Without this the caller sees generic failure text
@@ -203,19 +221,7 @@ async function pollJob(client: AceStepClient, jobId: string): Promise<JobStatus>
   try {
     return await client.getJob(jobId);
   } catch (err) {
-    if (
-      err instanceof AceTimeoutError ||
-      err instanceof AceApiError ||
-      err instanceof AceConnectionError
-    ) {
-      if (err.message.includes(jobId)) throw err;
-      const hint = `${err.message} Job ${jobId} may still be running on the server; collect it with get_music_job {job_id:"${jobId}"}.`;
-      if (err instanceof AceTimeoutError) throw new AceTimeoutError(hint, { cause: err });
-      if (err instanceof AceApiError)
-        throw new AceApiError(hint, { status: err.status, cause: err });
-      throw new AceConnectionError(hint, { cause: err });
-    }
-    throw err;
+    throw withJobIdHint(err, jobId);
   }
 }
 
