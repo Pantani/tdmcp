@@ -10,12 +10,11 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The last tagged and published release is **v0.13.2**
-(npm `@dpantani/tdmcp@0.13.2` + GitHub Release, 2026-08-12 UTC). **v0.14.0 is
-prepared, not yet published:** version, manifests and bootstrap pins are advanced,
-but the `v0.14.0` tag, the npm publish and the GitHub Release follow the release PR's
-merge to `main` — until then the `v0.14.0` install one-liners reference a tag that
-does not exist yet. v0.14.0 collects the accumulated work on top of v0.13.2: the Node
+**Where things stand today.** The last tagged and published release is **v0.14.0**
+(npm `@dpantani/tdmcp@0.14.0` as `latest`, the GitHub Release, and the `v0.14.0`
+tag — all cut 2026-12-11 UTC; the prior release was v0.13.2, 2026-08-12). The
+`v0.14.0` install one-liners resolve against the published tag. v0.14.0 collects
+the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
 the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
 `find_tool`, and the tool API-stability gate. v0.14.0 carries one acknowledged API
@@ -68,10 +67,11 @@ The project has grown through five arcs:
 
 ### v0.14.0 — stack modernization, CLI/security fixes, and the API-stability gate
 
-Prepared **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day); the `v0.14.0`
-tag, npm publish and GitHub Release are cut when the release PR merges to `main`. It
-collects the work accumulated on top of v0.13.2. PASS / FAIL / UNVERIFIED boundaries
-are unchanged by the release; it does not add live-verified TouchDesigner behavior.
+Published **2026-12-11** (`v0.14.0`; CHANGELOG entry dated the same day): the
+`v0.14.0` tag, the npm publish (`@dpantani/tdmcp@0.14.0`, `latest`) and the GitHub
+Release are all live. It collects the work accumulated on top of v0.13.2. PASS /
+FAIL / UNVERIFIED boundaries are unchanged by the release; it does not add
+live-verified TouchDesigner behavior.
 
 - **Node 22+/26 stack bump.** tdmcp now requires Node 22.12+ (was 20.19); the Docker
   image, CI, and release jobs run on Node 26 LTS, with CI also on 22 and 24. The dev
@@ -1033,6 +1033,32 @@ dry-run MVP shipped in v0.10.0; the live backends still need future code changes
 and **nothing in it is a live hardware claim**. The exhaustive, item-by-item backlog lives in the
 [planning archive](#full-backlog).
 
+### In flight — on branches, not yet on `main` {#in-flight}
+
+Two feature branches are open as draft pull requests. They are **not in any
+tagged release and not on `main`** — their tools do not exist in the installed
+package yet, and every flag below defaults **off**. Listed here so the roadmap
+tracks what is coming next, distinct from what has shipped.
+
+- ⬜ **AI music generation (ACE-Step 1.5)** —
+  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Adds the music **tools** —
+  `generate_music` (Layer 3), `generate_music_reactive` (Layer 1),
+  `submit_music_job` / `get_music_job` (Layer 3). `TDMCP_ACE_ENABLED` (default
+  `false`) gates whether these tools work: with the flag off the MCP tools do not
+  register, and the matching `music …` CLI verbs stay listed but return a friendly
+  "enable it" error. The `song_to_show` **prompt** and the EN+PT guide pages are
+  always present — prompts and docs are not flag-gated — but the prompt drives the
+  gated tools, so it is only actionable once the flag is on. Offline gates green;
+  no live probe yet. Self-tagged Milestone 4b. 🧪 built-offline.
+- ⬜ **AI video lane (NEvo-inspired)** —
+  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
+  (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
+  `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
+  experimental offline `evolve_parameters`. Typecheck, build, Biome and the unit
+  suite pass, but the offline `Bridge Exec OFF Smoke` check currently **fails** on
+  CI (head `0ab9ed21`), so this branch is not green yet; UNVERIFIED live (needs
+  TouchDesigner + a GPU).
+
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
 The Creative RAG MVP (#75) and the post-MVP robustness wave (#76 — embedding
@@ -1229,12 +1255,12 @@ properly:
 
 ## v1.0.0 — Consolidation {#v100-consolidation}
 
-With the feature surface at **508 tools** in v0.13.2 (the generated Tools-reference
+With the feature surface at **509 tools** in v0.14.0 (the generated Tools-reference
 total, and what the built server lists with default config), the road to 1.0 is
 a set of **measurable consolidation gates**, not a new feature wave. Configuration
-changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 493,
-`TDMCP_TOOL_PROFILE=safe` 457 and `TDMCP_TOOL_PROFILE=directory` 17, while the
-opt-in `TDMCP_RAG_APPLY_CARD=1` adds `apply_creative_card` for 509. Each gate
+changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 494,
+`TDMCP_TOOL_PROFILE=safe` 458 and `TDMCP_TOOL_PROFILE=directory` 17, while the
+opt-in `TDMCP_RAG_APPLY_CARD=1` adds `apply_creative_card` for 510. Each gate
 below states the current posture and what "done" looks like, using the same
 legend as the rest of the page (✅ shipped / 🧪 in progress / ⬜ planned).
 
