@@ -163,7 +163,7 @@ describe("AceStepClient.getJob", () => {
     expect(job).not.toHaveProperty("seed");
   });
 
-  it("keeps a completed job whose duration upstream reports as the string \"N/A\"", async () => {
+  it('keeps a completed job whose duration upstream reports as the string "N/A"', async () => {
     // A prompt-only generation with no positive LM/audio duration still returns a real
     // WAV, with metas.duration set to "N/A". The result item must not be dropped.
     const row = succeededRow();
