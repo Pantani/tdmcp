@@ -10,10 +10,11 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The last tagged and published release is **v0.14.0**
-(npm `@dpantani/tdmcp@0.14.0` as `latest`, the GitHub Release, and the `v0.14.0`
-tag — all cut 2026-12-11 UTC; the prior release was v0.13.2, 2026-08-12). The
-`v0.14.0` install one-liners resolve against the published tag. v0.14.0 collects
+**Where things stand today.** The latest release is **v0.15.0**, tagged 2026-12-15 with
+its GitHub Release. It adds opt-in AI image, video and music generation, and its
+install one-liners resolve against the published tag. **npm is one step behind:**
+`@dpantani/tdmcp@0.14.0` is still `latest` there until v0.15.0 is published manually.
+The prior release, v0.14.0 (2026-12-11 UTC), collects
 the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
 the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
@@ -21,10 +22,7 @@ the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
 break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
 Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
 live-evidence boundary below still applies: publishing a release does not upgrade an
-UNVERIFIED item. **v0.15.0 is prepared** on top of it (AI image, video and music
-generation, all off by default); its tag, npm publish and GitHub Release follow the
-release PR, and install one-liners that name `v0.15.0` resolve only once that tag
-exists. The CHANGELOG blocks
+UNVERIFIED item. The CHANGELOG blocks
 list every entry; the
 always-current tool list is the
 [Tools reference](/reference/tools). 1.0 is **not** the next minor — the v0.1x
@@ -70,9 +68,9 @@ The project has grown through five arcs:
 
 ### v0.15.0 — AI image, video and music generation (opt-in)
 
-Prepared, CHANGELOG entry dated 2026-12-15; the tag, npm publish and GitHub Release
-follow the release PR. It has **no breaking tool-API change** against v0.14.0.
-Everything below is built and tested offline only: nothing in it has been validated
+Released **2026-12-15** as the `v0.15.0` tag and GitHub Release (CHANGELOG entry dated
+the same day); the npm publish is still pending. It has **no breaking tool-API
+change** against v0.14.0. Everything below is built and tested offline only: nothing in it has been validated
 against a live TouchDesigner, fal.ai, ComfyUI or ACE-Step server.
 
 - 🧪 **AI image and video lanes (NEvo-inspired)** —
@@ -1034,7 +1032,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.14.0 release line** on top of it), the
+With the v0.8 line published (and the **v0.15.0 release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1292,7 +1290,7 @@ opt-in `TDMCP_RAG_APPLY_CARD=1` adds `apply_creative_card` for 515 and
 below states the current posture and what "done" looks like, using the same
 legend as the rest of the page (✅ shipped / 🧪 in progress / ⬜ planned).
 
-### G1 — Tool API stability · 🧪
+### G1 — Tool API stability · ✅
 
 The contract for a "tdmcp tool" is the `ToolContext` shape
 (`src/tools/types.ts`) plus each tool's Zod `inputSchema`. Stability gate:
@@ -1301,18 +1299,17 @@ The contract for a "tdmcp tool" is the `ToolContext` shape
   (with the companion [Tool API contract](/reference/tool-contract)) fixes the
   v1.0 tool contract, the additive-minor rule, and the deprecation policy
   (one-minor warn, next-minor remove).
-- ⬜ One full minor release cycle (one tagged minor) with **no breaking change**
+- ✅ One full minor release cycle (one tagged minor) with **no breaking change**
   to `ToolContext` or to any existing tool's `inputSchema` (additive optional
   fields are allowed; renames / removals / tightened types / required-field
   additions are not). **The clock restarted at v0.13.2, then again at v0.14.0:**
   v0.13.2 tightened existing fields on `find_td_nodes`, `focus_network_editor`,
   `add_custom_parameters` and `plan_visual`, and v0.14.0 carries a further
   acknowledged break — the `component_changelog_trail` `entry` datetime now requires
-  seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 is the new baseline**. This item
-  closes when the next tagged minor has no breaking change against v0.14.0. v0.15.0 is
-  prepared as that minor and has none, so it closes once `v0.15.0` is tagged; see
-  [when the clock starts](/reference/API_STABILITY#when-the-clock-starts). It is
-  the only open G1 item.
+  seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 became the baseline**. v0.15.0
+  is the next tagged minor and has no breaking change against it, which completes the
+  cycle; see [when the clock starts](/reference/API_STABILITY#when-the-clock-starts).
+  `npm run api:check` keeps guarding the surface.
 
 ### G2 — Test coverage · 🧪
 

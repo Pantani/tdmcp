@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability
+  cycle is marked complete, since v0.15.0 has no breaking change against v0.14.0.
+
 ## [0.15.0] - 2026-12-15
 
 AI image, video and music generation, all off by default, plus control panels and
