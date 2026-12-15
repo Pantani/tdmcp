@@ -1,3 +1,4 @@
+import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AceStepClient } from "../../src/ace-client/aceStepClient.js";
@@ -6,7 +7,7 @@ import {
   type RunGenerationOptions,
   runGeneration,
 } from "../../src/ace-client/runGeneration.js";
-import { AceTimeoutError } from "../../src/ace-client/types.js";
+import { AceApiError, AceTimeoutError } from "../../src/ace-client/types.js";
 import type { AceGenerateRequest } from "../../src/ace-client/validators.js";
 import type { ToolExtra } from "../../src/tools/types.js";
 import {
@@ -243,5 +244,22 @@ describe("runGeneration — failure states", () => {
     await expect(runGeneration(makeClient(), REQ, baseOpts())).rejects.toThrow(
       "CUDA out of memory",
     );
+  });
+
+  it("a poll failure after a successful submit keeps the job id + recovery path", async () => {
+    // Submit succeeds (mockAce), but /query_result then fails with text that does not
+    // name the job — the caller must still learn the id so it can resume instead of
+    // resubmitting.
+    mockAce(server, [runningRow()]);
+    server.use(
+      http.post(`${ACE_BASE}/query_result`, () =>
+        HttpResponse.json({ data: null, code: 500, error: "query boom" }, { status: 500 }),
+      ),
+    );
+    const err = await runGeneration(makeClient(), REQ, baseOpts()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceApiError);
+    expect((err as Error).message).toContain("query boom");
+    expect((err as Error).message).toContain("task-1");
+    expect((err as Error).message).toMatch(/get_music_job/);
   });
 });

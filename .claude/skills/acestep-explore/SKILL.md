@@ -5,7 +5,7 @@ description: "Explore ONE axis of integrating the ACE-Step music-generation mode
 
 # acestep-explore — enumerate & score one implementation axis
 
-You are exploring **one** axis of putting **ACE-Step** (Apache-2.0 diffusion+linear-transformer music generator; text/tags/lyrics → WAV up to ~4 min; GPU-bound; ships a Gradio app, a `pip`/Python API, and Docker) behind **tdmcp** (Node/TS MCP server → Python TD bridge; tools must never throw and must stay usable when the external service is offline). Breadth + grounding is the goal; `acestep-study-synthesizer` reconciles and decides later. The user explicitly asked to explore *all* implementation types — enumerate the option space, don't converge early.
+You are exploring **one** axis of putting **ACE-Step** (MIT-licensed diffusion+linear-transformer music generator; text/tags/lyrics → WAV, multi-minute songs; GPU-bound; ships a Gradio app, a `pip`/Python API, and Docker) behind **tdmcp** (Node/TS MCP server → Python TD bridge; tools must never throw and must stay usable when the external service is offline). Breadth + grounding is the goal; `acestep-study-synthesizer` reconciles and decides later. The user explicitly asked to explore *all* implementation types — enumerate the option space, don't converge early.
 
 ## Procedure
 
@@ -13,7 +13,7 @@ You are exploring **one** axis of putting **ACE-Step** (Apache-2.0 diffusion+lin
 Your assignment is one of `runtime`, `async-contract`, `td-integration`, `gpu-perf`, `tool-surface`. Explore only that axis. If a strong option belongs to another axis, drop a one-line "cross-axis" footnote — don't work it up.
 
 ### 2. Ground the ACE-Step facts (once, at the start)
-Confirm what ACE-Step actually offers before designing on top of it. Read the source of truth — the GitHub repo `github.com/ace-step/ACE-Step-1.5` (README, `docker-compose.yaml`, `acestep` CLI flags, any `infer`/API docs) — via WebFetch/WebSearch or Context7. Pin down: serving surfaces (Gradio `--port`, Python API, Docker), inputs (tags/genre prompt, `[verse]`/`[chorus]` lyrics, duration, seed, reference audio for edit/extend/repaint modes), outputs (WAV path), and hardware (8GB VRAM floor with CPU offload; A100/4090/3090 recommended; M2 Max fallback; RTF figures). **Cite every claim.** Mark anything unconfirmed `UNVERIFIED — probe live`.
+Confirm what ACE-Step actually offers before designing on top of it. Read the source of truth — the GitHub repo `github.com/ace-step/ACE-Step-1.5` (README, `docker-compose.yaml`, `acestep` CLI flags, any `infer`/API docs) — via WebFetch/WebSearch or Context7. Pin down: serving surfaces (Gradio `--port`, Python API, Docker), inputs (tags/genre prompt, `[verse]`/`[chorus]` lyrics, duration, seed, reference audio for edit/extend/repaint modes), outputs (WAV path), and hardware (~4GB VRAM floor for the 2B DiT-only path with CPU offload, XL variants 12GB+; A100/4090/3090 recommended; M2 Max fallback; RTF figures). **Cite every claim.** Mark anything unconfirmed `UNVERIFIED — probe live`.
 
 ### 3. Inventory the tdmcp side of your axis
 Read the real source so every option maps to a concrete pattern that already exists. Axis map below. The house patterns you'll mirror:
@@ -49,7 +49,7 @@ List **every** viable option on your axis a competent engineer would weigh — t
 | **Stability** | How brittle is the contract across ACE-Step / Gradio / dep versions? |
 | **Maintenance** | How much tdmcp-side code to own and keep working? |
 | **Offline degradation** | What happens when ACE-Step is down? (must be a friendly `errorResult`, never a throw) |
-| **Hardware reach** | Consumer GPU / 8GB / Mac / remote — who can actually run it? |
+| **Hardware reach** | Consumer GPU / ~4GB / Mac / remote — who can actually run it? |
 | **UX** | Artist-facing simplicity; setup friction; fits the live-show thesis? |
 
 ### 7. Entry format

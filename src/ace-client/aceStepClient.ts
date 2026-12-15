@@ -184,17 +184,30 @@ export class AceStepClient {
     );
   }
 
-  private async doFetch(method: string, path: string, body: unknown): Promise<Response> {
+  /**
+   * One request with the timeout held across BOTH the response headers and the
+   * JSON body read. `fetch` resolves as soon as the headers arrive, so a timer
+   * cleared at that point would leave a stalled body read running forever; here
+   * an abort in either phase surfaces as `AceTimeoutError` (the audio download
+   * already uses this ordering).
+   */
+  private async fetchJson(
+    method: string,
+    path: string,
+    body: unknown,
+  ): Promise<{ response: Response; json: unknown }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       this.logger.debug(`ACE ${method} ${path}`);
-      return await this.fetchImpl(`${this.baseUrl}${path}`, {
+      const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
         signal: controller.signal,
         headers: this.buildHeaders(body),
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
+      const json = await parseJsonBody(response);
+      return { response, json };
     } catch (err) {
       throw this.toTransportError(err, method, path);
     } finally {
@@ -208,8 +221,7 @@ export class AceStepClient {
     schema: z.ZodType<T>,
     body?: unknown,
   ): Promise<T> {
-    const response = await this.doFetch(method, path, body);
-    const json = await parseJsonBody(response);
+    const { response, json } = await this.fetchJson(method, path, body);
     const failure = extractErrorMessage(json);
     if (!response.ok || failure) {
       throw new AceApiError(

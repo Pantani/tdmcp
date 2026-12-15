@@ -14,7 +14,7 @@ description: "Explore ALL ways to implement the ACE-Step music-generation model 
 Decide the run mode before spawning:
 - `_workspace/acestep-study/` **absent** → **initial run** (Phase 1 full fan-out).
 - present + user asks to **re-explore/deepen one axis** → **partial re-run**: re-spawn only that `acestep-explorer`, then re-run the synthesizer.
-- present + user gives **new info / a new release to fold in** → move `_workspace/acestep-study/` → `_workspace/acestep-study_prev/`, then initial run.
+- present + user gives **new info / a new release to fold in** → archive `_workspace/acestep-study/` to a unique path (e.g. `_workspace/acestep-study_prev_<timestamp>/`, never a fixed `_prev/` that a later refresh would nest inside), confirm the move succeeded and the live dir is gone, then initial run — so a stale study can't be reused.
 - present + user asks to **re-decide / re-prioritize** only → re-spawn just the synthesizer over the existing explorations.
 
 Report the detected mode in one line before proceeding.
@@ -33,7 +33,7 @@ Spawn **five** `acestep-explorer` sub-agents in a single message (so they run co
 
 Each explorer loads the `acestep-explore` skill, grounds ACE-Step facts against `github.com/ace-step/ACE-Step-1.5` (cite), inventories the real tdmcp source for its axis, enumerates the full option space, scores trade-offs, and writes `_workspace/acestep-study/01_explore_<axis>.md`.
 
-**Prompt each explorer with:** its axis string, the path to write, the reminder to load `acestep-explore` first, and the hard constraints (never-throw handlers, offline-usable, same-machine, house file pattern). Keep scopes disjoint per the axis boundaries.
+**Prompt each explorer with:** its axis string, the path to write, the reminder to load `acestep-explore` first, and the hard constraints (never-throw handlers, offline-usable, same-machine, house file pattern). Keep scopes disjoint per the axis boundaries. On a **partial re-run** (Phase 0), also pass the user's specific requested change — which option to add, which trade-off to deepen, or which ACE-Step claim to re-verify — because the explorer applies only that change to its existing report, so the axis alone gives it no target.
 
 ## Phase 2 — fan-in: synthesize the study
 

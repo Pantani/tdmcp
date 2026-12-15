@@ -47,7 +47,8 @@ export const generateMusicReactiveSchema = z.object({
  */
 function augmentWithGeneration(reactive: CallToolResult, gen: GenerateResult): CallToolResult {
   const seed = gen.seed !== undefined ? ` (seed ${gen.seed})` : "";
-  const line = `Generated ${gen.seconds.toFixed(1)}s bed${seed} -> ${gen.wavPath}`;
+  const length = gen.seconds !== undefined ? `${gen.seconds.toFixed(1)}s bed` : "bed";
+  const line = `Generated ${length}${seed} -> ${gen.wavPath}`;
   return {
     ...reactive,
     content: [{ type: "text", text: line }, ...reactive.content],
@@ -103,10 +104,10 @@ export async function generateMusicReactiveImpl(
     expose_controls: a.expose_controls,
     parent_path: a.parent_path,
   });
-  // Generation succeeded but the build failed → surface that error as-is.
-  if (reactive.isError) return reactive;
-
-  // 3) Augment the reactive result with the generation facts.
+  // 3) Augment the result with the generation facts — on the build-failure path
+  //    too, so the caller keeps the WAV path (and can retry create_audio_reactive
+  //    against the completed bed instead of regenerating). augmentWithGeneration
+  //    preserves `isError` and the existing content.
   return augmentWithGeneration(reactive, gen);
 }
 

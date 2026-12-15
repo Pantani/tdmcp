@@ -121,7 +121,11 @@ export function runOptions(
 
 function syncSummary(o: Extract<RunGenerationOutcome, { kind: "sync" }>): string {
   const seed = o.result.seed !== undefined ? ` (seed ${o.result.seed})` : "";
-  const base = `Generated ${o.result.seconds.toFixed(1)}s of music${seed} -> ${o.result.wavPath}`;
+  const length =
+    o.result.seconds !== undefined
+      ? `${o.result.seconds.toFixed(1)}s of music`
+      : "music (length not reported)";
+  const base = `Generated ${length}${seed} -> ${o.result.wavPath}`;
   const wall = ` [${o.elapsedSeconds.toFixed(1)}s wall-clock`;
   if (o.observedRtf === undefined) return `${base}${wall}]`;
   const r = o.observedRtf.toFixed(2);
@@ -158,7 +162,7 @@ export async function generateMusicImpl(ctx: AceToolContext, rawArgs: unknown, e
         ? structuredResult(syncSummary(o), {
             mode: "sync",
             wavPath: o.result.wavPath,
-            seconds: o.result.seconds,
+            ...(o.result.seconds !== undefined ? { seconds: o.result.seconds } : {}),
             ...(o.result.seed !== undefined ? { seed: o.result.seed } : {}),
             ...(o.observedRtf !== undefined ? { observed_rtf: o.observedRtf } : {}),
           })

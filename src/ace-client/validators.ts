@@ -28,11 +28,22 @@ export type QueryResultRow = z.infer<typeof QueryResultRowSchema>;
 
 export const QueryResultSchema = envelope(z.array(QueryResultRowSchema));
 
+/**
+ * Upstream reports an unavailable duration as the string `"N/A"` — a prompt-only
+ * request with no positive LM/audio duration still returns a real WAV. Coerce any
+ * non-number to `undefined` so the completed item (and its `file`) still parses
+ * instead of being dropped, which would make `finishedJob` call a done job failed.
+ */
+const DurationField = z.preprocess(
+  (value) => (typeof value === "number" ? value : undefined),
+  z.number().optional(),
+);
+
 /** One item of a row's decoded `result` array. */
 export const ResultItemSchema = z.object({
   /** Relative download URL, normally `/v1/audio?path=<encoded>`. Empty until succeeded. */
   file: z.string().nullish(),
-  metas: z.object({ duration: z.number().nullish() }).nullish(),
+  metas: z.object({ duration: DurationField }).nullish(),
   /** Comma-separated seeds. Upstream only includes it on its local-cache read path. */
   seed_value: z.union([z.string(), z.number()]).nullish(),
   /** 0..1 progress, present while queued/running. */
@@ -52,7 +63,8 @@ export type AceHealth = z.infer<typeof AceHealthSchema>["data"];
 export interface GenerateResult {
   /** Absolute local path of the downloaded audio file. */
   wavPath: string;
-  seconds: number;
+  /** Realized length in seconds. Unset when the server reported no duration. */
+  seconds?: number;
   /** Unset when the server did not report one and the caller did not pin one. */
   seed?: number;
 }

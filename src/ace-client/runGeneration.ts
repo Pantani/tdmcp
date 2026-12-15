@@ -172,19 +172,45 @@ function terminalOutcome(
   if (st.status === "error") throw new AceApiError(st.error ?? "ACE-Step job failed.");
   if (st.status !== "done") return undefined;
   if (!st.wavPath) throw new AceApiError("ACE-Step job finished without an audio file.");
-  // Upstream may omit both when the model chose the length and the seed: 0 = unknown.
-  const seconds = st.seconds ?? req.audio_duration ?? 0;
+  // Upstream can omit the duration when the model chose the length; leave `seconds`
+  // unset then rather than reporting a false 0 (`observedRtf` already guards on it).
+  const seconds = st.seconds ?? req.audio_duration;
   const seed = st.seed ?? req.seed;
   return {
     kind: "sync",
-    result: { wavPath: st.wavPath, seconds, ...(seed !== undefined ? { seed } : {}) },
+    result: {
+      wavPath: st.wavPath,
+      ...(seconds !== undefined ? { seconds } : {}),
+      ...(seed !== undefined ? { seed } : {}),
+    },
     elapsedSeconds,
-    observedRtf: observedRtf(req, seconds, elapsedSeconds, defaultSteps),
+    observedRtf: observedRtf(req, seconds ?? 0, elapsedSeconds, defaultSteps),
   };
 }
 
 function statusMessage(st: JobStatus, elapsedSeconds: number): string {
   return `${st.stage ?? st.status} — ${Math.round(elapsedSeconds)}s elapsed`;
+}
+
+/**
+ * Polls one job, but makes sure a `getJob` transport/API failure (e.g. a
+ * `/query_result` timeout) carries the submitted job id and the recovery path.
+ * Without this the caller sees generic timeout text after a successful submit,
+ * cannot resume with `get_music_job`, and a retry submits a second job.
+ */
+async function pollJob(client: AceStepClient, jobId: string): Promise<JobStatus> {
+  try {
+    return await client.getJob(jobId);
+  } catch (err) {
+    if (err instanceof AceTimeoutError || err instanceof AceApiError) {
+      if (err.message.includes(jobId)) throw err;
+      const hint = `${err.message} Job ${jobId} may still be running on the server; collect it with get_music_job {job_id:"${jobId}"}.`;
+      throw err instanceof AceTimeoutError
+        ? new AceTimeoutError(hint, { cause: err })
+        : new AceApiError(hint, { status: err.status, cause: err });
+    }
+    throw err;
+  }
 }
 
 /**
@@ -213,7 +239,7 @@ async function pollToCompletion(
   };
   for (;;) {
     stopIfAsked();
-    const st = await client.getJob(jobId);
+    const st = await pollJob(client, jobId);
     const elapsedSeconds = deps.elapsed();
     deps.reporter.emit(elapsedSeconds, statusMessage(st, elapsedSeconds));
     const outcome = terminalOutcome(st, req, elapsedSeconds, opts.defaultSteps);

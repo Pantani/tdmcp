@@ -107,9 +107,9 @@ need a real server, and each one stays unverified until it has been run.
 
 | # | Check | Pass criterion |
 |---|-------|----------------|
-| P-1 | `music generate --prompt "lofi hip hop" --audio_duration 10` | Returns a playable WAV in the output folder. |
+| P-1 | `music generate --params '{"prompt":"lofi hip hop","audio_duration":10}'` | Returns a playable WAV in the output folder. |
 | P-2 | The same command, run twice | The second run doesn't reload the model. |
-| P-3 | `music submit`, then `music job <job_id>` until done | The status goes from `running` to `done` with a real file. |
+| P-3 | `music submit --params '{"prompt":"lofi hip hop"}'`, then `music job --params '{"job_id":"<job_id>"}'` until done | The status goes from `running` to `done` with a real file. |
 | P-4 | Read `observed_rtf`, set `TDMCP_ACE_RTF`, then request a long bed | `mode: "auto"` returns a `job_id`. |
 | P-5 | `music reactive` with the TD bridge up | An Audio File In CHOP plays the WAV, and the network cooks without errors. |
 | P-6 | A long generation in an MCP client that shows progress | Note whether the client resets its timeout. |

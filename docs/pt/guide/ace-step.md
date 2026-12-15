@@ -108,9 +108,9 @@ verificações precisam de um servidor real, e cada uma fica sem confirmação a
 
 | # | Verificação | Critério de aprovação |
 |---|-------------|-----------------------|
-| P-1 | `music generate --prompt "lofi hip hop" --audio_duration 10` | Retorna um WAV tocável na pasta de saída. |
+| P-1 | `music generate --params '{"prompt":"lofi hip hop","audio_duration":10}'` | Retorna um WAV tocável na pasta de saída. |
 | P-2 | O mesmo comando, duas vezes | A segunda execução não recarrega o modelo. |
-| P-3 | `music submit` e depois `music job <job_id>` até terminar | O status vai de `running` para `done`, com um arquivo real. |
+| P-3 | `music submit --params '{"prompt":"lofi hip hop"}'` e depois `music job --params '{"job_id":"<job_id>"}'` até terminar | O status vai de `running` para `done`, com um arquivo real. |
 | P-4 | Leia `observed_rtf`, defina `TDMCP_ACE_RTF` e peça uma base longa | `mode: "auto"` retorna um `job_id`. |
 | P-5 | `music reactive` com o bridge do TD ativo | Um CHOP Audio File In toca o WAV, e a rede processa sem erros. |
 | P-6 | Uma geração longa num cliente MCP que mostra progresso | Anote se o cliente reinicia o tempo limite. |

@@ -176,7 +176,7 @@ describe("generate_music_reactive", () => {
     expect(tdTouched).toBe(false);
   });
 
-  it("build failure after generation -> surfaces the reactive error result as-is, no throw", async () => {
+  it("build failure after generation -> error result RETAINS the generated bed, no throw", async () => {
     mockAce(server, [OK_RESULT]);
     // TD bridge rejects node creation → the reactive build returns an isError result.
     server.use(
@@ -189,10 +189,11 @@ describe("generate_music_reactive", () => {
       visual_style: "glsl",
     });
     expect(result.isError).toBe(true);
-    // It is the reactive build's error, not a generation-facts augmentation.
-    expect(
-      (result as { structuredContent?: { generation?: unknown } }).structuredContent?.generation,
-    ).toBeUndefined();
+    // The bed must survive the build error so the caller can retry create_audio_reactive
+    // against the completed WAV instead of regenerating.
+    const generation = (result as { structuredContent?: { generation?: { wavPath?: string } } })
+      .structuredContent?.generation;
+    expect(generation?.wavPath).toBeTruthy();
   });
 
   it("invalid args: empty prompt -> errorResult, no throw, no network", async () => {
