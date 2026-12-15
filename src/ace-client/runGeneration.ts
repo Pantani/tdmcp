@@ -215,21 +215,84 @@ function withJobIdHint(err: unknown, jobId: string): unknown {
  * timeout, a dropped connection, or an error response) carries the submitted job
  * id and the recovery path. Without this the caller sees generic failure text
  * after a successful submit, cannot resume with `get_music_job`, and a retry
- * submits a second job.
+ * submits a second job. The `signal` aborts the query + audio download in flight.
  */
-async function pollJob(client: AceStepClient, jobId: string): Promise<JobStatus> {
+async function pollJob(
+  client: AceStepClient,
+  jobId: string,
+  signal: AbortSignal | undefined,
+): Promise<JobStatus> {
   try {
-    return await client.getJob(jobId);
+    return await client.getJob(jobId, signal);
   } catch (err) {
     throw withJobIdHint(err, jobId);
   }
 }
 
 /**
- * Upstream has no cancel route, so aborting or timing out only stops the waiting.
- * Both errors say so and name the job: the server keeps generating, and the result
- * can still be collected.
+ * ACE-Step 1.5 has no cancel route, so a client abort or the elapsed-vs-timeout
+ * deadline only stops the WAITING: the job keeps generating on the server and can
+ * still be collected with `get_music_job`. Both errors say so and name the job.
+ * Checked at the top of every poll, after any in-flight failure, and once more
+ * after a terminal result lands — so a `done` that arrives post-cancel is refused.
  */
+function stopIfAsked(jobId: string, opts: RunGenerationOptions, deps: PollDeps): void {
+  if (deps.signal?.aborted) {
+    throw new AceApiError(
+      `Stopped waiting: the client cancelled. ACE-Step has no cancel API, so job ${jobId} keeps running on the server; collect it later with get_music_job.`,
+    );
+  }
+  if (deps.elapsed() * 1000 > opts.timeoutMs) {
+    throw new AceTimeoutError(
+      `Stopped waiting after ${opts.timeoutMs}ms (TDMCP_ACE_TIMEOUT_MS). Job ${jobId} keeps running on the server; collect it later with get_music_job.`,
+    );
+  }
+}
+
+/**
+ * One poll. If the in-flight `getJob` (query + audio download) is aborted by the
+ * client signal or runs past the deadline, surface the honest "job keeps running"
+ * message rather than a raw transport error; any other failure keeps the job-id
+ * recovery hint `pollJob` already attached.
+ */
+async function pollOnce(
+  client: AceStepClient,
+  jobId: string,
+  opts: RunGenerationOptions,
+  deps: PollDeps,
+): Promise<JobStatus> {
+  try {
+    return await pollJob(client, jobId, deps.signal);
+  } catch (err) {
+    stopIfAsked(jobId, opts, deps);
+    throw err;
+  }
+}
+
+/**
+ * Waits one poll interval but resolves EARLY (never rejects) the moment the client
+ * signal aborts, so the loop re-checks instead of sleeping out the whole interval.
+ * Races the injected `sleep` seam, which keeps tests deterministic.
+ */
+function interruptibleSleep(
+  ms: number,
+  signal: AbortSignal | undefined,
+  sleep: (ms: number) => Promise<void>,
+): Promise<void> {
+  if (signal?.aborted) return Promise.resolve();
+  const base = sleep(ms);
+  if (!signal) return base;
+  return new Promise<void>((resolve) => {
+    const onAbort = () => resolve();
+    signal.addEventListener("abort", onAbort, { once: true });
+    void base.finally(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    });
+  });
+}
+
+/** Submit-then-poll loop; cancellation/deadline handling lives in `stopIfAsked`. */
 async function pollToCompletion(
   client: AceStepClient,
   req: AceGenerateRequest,
@@ -237,25 +300,18 @@ async function pollToCompletion(
   opts: RunGenerationOptions,
   deps: PollDeps,
 ): Promise<RunGenerationOutcome> {
-  const stopIfAsked = () => {
-    if (deps.signal?.aborted) {
-      throw new AceApiError(
-        `Stopped waiting: the client cancelled. ACE-Step has no cancel API, so job ${jobId} keeps running on the server; collect it later with get_music_job.`,
-      );
-    }
-    if (deps.elapsed() * 1000 > opts.timeoutMs) {
-      throw new AceTimeoutError(
-        `Stopped waiting after ${opts.timeoutMs}ms (TDMCP_ACE_TIMEOUT_MS). Job ${jobId} keeps running on the server; collect it later with get_music_job.`,
-      );
-    }
-  };
   for (;;) {
-    stopIfAsked();
-    const st = await pollJob(client, jobId);
+    stopIfAsked(jobId, opts, deps);
+    const st = await pollOnce(client, jobId, opts, deps);
     const elapsedSeconds = deps.elapsed();
     deps.reporter.emit(elapsedSeconds, statusMessage(st, elapsedSeconds));
     const outcome = terminalOutcome(st, req, elapsedSeconds, opts.defaultSteps);
-    if (outcome) return outcome;
-    await deps.sleep(opts.pollMs);
+    if (outcome) {
+      // A terminal result that landed AFTER the client cancelled (or the deadline
+      // passed) must not be accepted as success — re-check before returning sync.
+      stopIfAsked(jobId, opts, deps);
+      return outcome;
+    }
+    await interruptibleSleep(opts.pollMs, deps.signal, deps.sleep);
   }
 }

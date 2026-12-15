@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AceStepClient } from "../../src/ace-client/aceStepClient.js";
-import { AceApiError, AceConnectionError } from "../../src/ace-client/types.js";
+import { AceApiError, AceConnectionError, AceTimeoutError } from "../../src/ace-client/types.js";
 import { loadConfig } from "../../src/utils/config.js";
 import {
   ACE_AUDIO_BYTES,
@@ -243,6 +243,66 @@ describe("AceStepClient.getJob", () => {
       http.post(`${ACE_BASE}/query_result`, () => HttpResponse.json({ data: { nope: true } })),
     );
     await expect(makeClient().getJob("task-1")).rejects.toThrow("Unexpected data shape");
+  });
+});
+
+describe("AceStepClient.getJob — cancellation (C9)", () => {
+  /** A fetch that never resolves on its own: it rejects only when its signal aborts. */
+  function hangingFetch(onCall?: () => void): typeof fetch {
+    return ((_url: string | URL, init?: RequestInit) => {
+      onCall?.();
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          const err = new Error("aborted");
+          err.name = "AbortError";
+          reject(err);
+        });
+      });
+    }) as typeof fetch;
+  }
+
+  it("threads the caller's signal into the query fetch so it rejects in flight", async () => {
+    const controller = new AbortController();
+    const client = new AceStepClient({
+      baseUrl: ACE_BASE,
+      timeoutMs: 600000, // only the abort can end this wait, never the timeout
+      outputDir: aceOutputDir(),
+      fetchImpl: hangingFetch(),
+    });
+    const promise = client.getJob("task-1", controller.signal);
+    controller.abort();
+    const err = await promise.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceTimeoutError); // AbortError maps to the timeout error
+  });
+
+  it("aborts the audio download in flight and leaves nothing behind", async () => {
+    const outputDir = aceOutputDir();
+    const controller = new AbortController();
+    // The query resolves `done`; the audio GET hangs, then its signal aborts mid-download.
+    const audioHang = hangingFetch(() => queueMicrotask(() => controller.abort()));
+    const fetchImpl = ((url: string | URL, init?: RequestInit) => {
+      if (String(url).includes("/query_result")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: [{ task_id: "task-1", ...succeededRow() }],
+              code: 200,
+              error: null,
+            }),
+          ),
+        );
+      }
+      return audioHang(url, init);
+    }) as typeof fetch;
+    const client = new AceStepClient({
+      baseUrl: ACE_BASE,
+      timeoutMs: 600000,
+      outputDir,
+      fetchImpl,
+    });
+    const err = await client.getJob("task-1", controller.signal).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceTimeoutError);
+    expect(readdirSync(outputDir)).toEqual([]);
   });
 });
 

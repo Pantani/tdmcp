@@ -30,7 +30,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     elapsed time; `total` is omitted unless `TDMCP_ACE_RTF` is set.
   - ACE-Step 1.5 has no cancel API, so a client abort or `TDMCP_ACE_TIMEOUT_MS`
     only stops the waiting: the job keeps running on the server and can still be
-    collected with `get_music_job`.
+    collected with `get_music_job`. The abort/deadline now propagates into the
+    in-flight job query and audio download too, so a cancelled call stops promptly
+    instead of waiting out the request timeout, a terminal result that lands after
+    the cancel is refused rather than returned, and `generate_music_reactive` does
+    not build the TD network on a call that was already cancelled.
   - Internal: tool `…Impl` handlers can opt into the SDK's per-call `extra`
     (`ToolExtra` in `src/tools/types.ts`), a type-only, backwards-compatible
     addition; existing tools are unchanged.

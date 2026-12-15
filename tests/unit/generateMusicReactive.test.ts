@@ -8,6 +8,7 @@ import { RecipeLibrary } from "../../src/recipes/loader.js";
 import { TouchDesignerClient } from "../../src/td-client/touchDesignerClient.js";
 import { generateMusicReactiveImpl } from "../../src/tools/layer1/generateMusicReactive.js";
 import type { AceToolContext } from "../../src/tools/layer3/generateMusic.js";
+import type { ToolExtra } from "../../src/tools/types.js";
 import { silentLogger } from "../../src/utils/logger.js";
 import { ACE_BASE, aceOutputDir, mockAce, succeededRow } from "../helpers/aceMock.js";
 import { makeTdServer, TD_BASE } from "../helpers/tdMock.js";
@@ -194,6 +195,39 @@ describe("generate_music_reactive", () => {
     const generation = (result as { structuredContent?: { generation?: { wavPath?: string } } })
       .structuredContent?.generation;
     expect(generation?.wavPath).toBeTruthy();
+  });
+
+  it("a client cancel during generation skips the reactive build and names the recovery path", async () => {
+    // C9: a cancelled call must not build the TD network. The abort lands while the
+    // terminal poll is processed (during the progress emit); runGeneration refuses
+    // the late `done`, and the reactive build is never attempted.
+    mockAce(server, [OK_RESULT]);
+    let tdTouched = false;
+    server.use(
+      http.post(`${TD_BASE}/api/nodes`, () => {
+        tdTouched = true;
+        return HttpResponse.json({ ok: true, data: { path: "/x", type: "baseCOMP", name: "x" } });
+      }),
+    );
+    const controller = new AbortController();
+    const extra = {
+      signal: controller.signal,
+      requestId: 1,
+      sendNotification: async () => {
+        controller.abort();
+      },
+      sendRequest: async () => {},
+      _meta: { progressToken: "tok-1" },
+    } as unknown as ToolExtra;
+    const result = await generateMusicReactiveImpl(
+      makeCtx(makeClient()),
+      { prompt: "techno", visual_style: "glsl" },
+      extra,
+    );
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/keeps running/);
+    expect(textOf(result)).toMatch(/get_music_job/);
+    expect(tdTouched).toBe(false);
   });
 
   it("invalid args: empty prompt -> errorResult, no throw, no network", async () => {
