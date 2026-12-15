@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "version": "0.14.0",
+  "version": "0.14.1",
   "tools": {
     "add_custom_parameters": {
       "schema": {
@@ -8046,6 +8046,71 @@
       "checks": {},
       "deprecated": false
     },
+    "create_ai_backdrop": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "blur": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "brightness": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "expose_controls": {
+            "default": true,
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1080,
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096
+          },
+          "model": {
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "parent_path": {
+            "default": "/project1",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scale": {
+            "default": 1,
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 8
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "width": {
+            "default": 1920,
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "checks": {},
+      "deprecated": false
+    },
     "create_ai_mirror": {
       "schema": {
         "type": "object",
@@ -8134,6 +8199,245 @@
             "maximum": 1
           }
         }
+      },
+      "checks": {},
+      "deprecated": false
+    },
+    "create_ai_texture": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "default": "ai_texture",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "parent_path": {
+            "default": "/project1",
+            "type": "string"
+          },
+          "play": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 4096
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "checks": {},
+      "deprecated": false
+    },
+    "create_ai_video": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "duration_seconds": {
+            "default": 5,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "guidance_scale": {
+            "default": 3,
+            "type": "number",
+            "minimum": 2,
+            "maximum": 10
+          },
+          "init_image": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "ltx-video",
+              "ltx-2"
+            ]
+          },
+          "name": {
+            "default": "ai_video",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "num_inference_steps": {
+            "default": 30,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "parent_path": {
+            "default": "/project1",
+            "type": "string"
+          },
+          "play": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "fal",
+              "comfyui"
+            ]
+          },
+          "resolution": {
+            "default": "768x512",
+            "type": "string",
+            "enum": [
+              "512x512",
+              "768x512",
+              "1280x720",
+              "1920x1080",
+              "4k"
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "checks": {},
+      "deprecated": false
+    },
+    "create_ai_video_backdrop": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "blur": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "brightness": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "duration_seconds": {
+            "default": 5,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "expose_controls": {
+            "default": true,
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 3,
+            "type": "number",
+            "minimum": 2,
+            "maximum": 10
+          },
+          "init_image": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "ltx-video",
+              "ltx-2"
+            ]
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "num_inference_steps": {
+            "default": 30,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "parent_path": {
+            "default": "/project1",
+            "type": "string"
+          },
+          "play": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "fal",
+              "comfyui"
+            ]
+          },
+          "resolution": {
+            "default": "768x512",
+            "type": "string",
+            "enum": [
+              "512x512",
+              "768x512",
+              "1280x720",
+              "1920x1080",
+              "4k"
+            ]
+          },
+          "scale": {
+            "default": 1,
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 8
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "speed": {
+            "default": 1,
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "prompt"
+        ]
       },
       "checks": {},
       "deprecated": false
@@ -23036,6 +23340,93 @@
       },
       "deprecated": false
     },
+    "evolve_parameters": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "build_target": {
+            "type": "string"
+          },
+          "crossover_rate": {
+            "default": 0.5,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "elite_fraction": {
+            "default": 0.3,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "fitness": {
+            "default": "top_luma",
+            "type": "string",
+            "enum": [
+              "audio_energy",
+              "top_luma",
+              "top_motion"
+            ]
+          },
+          "fitness_target_path": {
+            "type": "string"
+          },
+          "frame_gap": {
+            "default": 6,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "generations": {
+            "default": 6,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "genes": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "mutation_rate": {
+            "default": 0.2,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "parent_path": {
+            "default": "/project1",
+            "type": "string"
+          },
+          "population": {
+            "default": 20,
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 50
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "build_target",
+          "fitness_target_path",
+          "genes"
+        ]
+      },
+      "checks": {},
+      "deprecated": false
+    },
     "exec_node_method": {
       "schema": {
         "type": "object",
@@ -30316,6 +30707,30 @@
       "projectRag": {
         "optional": true,
         "type": "ProjectRagService"
+      },
+      "imageGen": {
+        "optional": true,
+        "type": "ImageProvider"
+      },
+      "imageCacheDir": {
+        "optional": true,
+        "type": "string"
+      },
+      "videoGen": {
+        "optional": true,
+        "type": "VideoGenProvider"
+      },
+      "videoGenTimeoutMs": {
+        "optional": true,
+        "type": "number"
+      },
+      "videoCacheDir": {
+        "optional": true,
+        "type": "string"
+      },
+      "aceClient": {
+        "optional": true,
+        "type": "AceStepClient"
       }
     }
   }

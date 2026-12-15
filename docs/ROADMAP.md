@@ -21,7 +21,10 @@ the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
 break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
 Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
 live-evidence boundary below still applies: publishing a release does not upgrade an
-UNVERIFIED item. The CHANGELOG blocks
+UNVERIFIED item. **v0.14.1 is prepared** on top of it (AI image, video and music
+generation, all off by default); its tag, npm publish and GitHub Release follow the
+release PR, and install one-liners that name `v0.14.1` resolve only once that tag
+exists. The CHANGELOG blocks
 list every entry; the
 always-current tool list is the
 [Tools reference](/reference/tools). 1.0 is **not** the next minor — the v0.1x
@@ -64,6 +67,27 @@ The project has grown through five arcs:
 ---
 
 ## ✅ Current Release Line
+
+### v0.14.1 — AI image, video and music generation (opt-in)
+
+Prepared, CHANGELOG entry dated 2026-12-15; the tag, npm publish and GitHub Release
+follow the release PR. It has **no breaking tool-API change** against v0.14.0.
+Everything below is built and tested offline only: nothing in it has been validated
+against a live TouchDesigner, fal.ai, ComfyUI or ACE-Step server.
+
+- 🧪 **AI image and video lanes (NEvo-inspired)** —
+  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_texture` and
+  `create_ai_video` (Layer 2), `create_ai_backdrop` and `create_ai_video_backdrop`
+  (Layer 1), via `TDMCP_IMAGE_GEN_PROVIDER` (hosted fal) and
+  `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
+  experimental offline `evolve_parameters`. Both providers default to `none`.
+- 🧪 **AI music generation (ACE-Step 1.5)** —
+  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Off unless
+  `TDMCP_ACE_ENABLED` is set. See
+  [Milestone 4b](#milestone-4b-ace-step).
+- 🧪 **Control panels and layout without bridge exec.** Two new bridge routes keep
+  live controls and node placement working under `TDMCP_BRIDGE_ALLOW_EXEC=0`.
+  Reinstall the bridge to get them.
 
 ### v0.14.0 — stack modernization, CLI/security fixes, and the API-stability gate
 
@@ -1010,7 +1034,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.14.0 release line** on top of it), the
+With the v0.8 line published (and the **v0.14.x release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1032,23 +1056,6 @@ Soundcraft Ui24R / mixer-aware expansion of the AI Show Director. Its offline
 dry-run MVP shipped in v0.10.0; the live backends still need future code changes,
 and **nothing in it is a live hardware claim**. The exhaustive, item-by-item backlog lives in the
 [planning archive](#full-backlog).
-
-### On `main`, not yet released {#in-flight}
-
-These landed on `main` under `[Unreleased]`. They are **not in any tagged release**,
-so the installed package does not have them yet. The hosted/local generation
-providers default **off**. Both lanes are built and tested offline only, with no
-live validation.
-
-- 🧪 **AI music generation (ACE-Step 1.5)** —
-  [PR #141](https://github.com/Pantani/tdmcp/pull/141). See Milestone 4b below.
-- 🧪 **AI image and video lanes (NEvo-inspired)** —
-  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_texture` and
-  `create_ai_video` (Layer 2), `create_ai_backdrop` and `create_ai_video_backdrop`
-  (Layer 1), via `TDMCP_IMAGE_GEN_PROVIDER` (hosted fal) and
-  `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
-  experimental offline `evolve_parameters`. The default paths no longer need bridge
-  exec. UNVERIFIED live (needs TouchDesigner, plus a fal key or a local GPU).
 
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
@@ -1134,7 +1141,7 @@ path is the one validatable without a local GPU.
 - ✅ `create_llm_chain` (dotsimulate LOPs).
 - ✅ `create_ai_mirror` combo recipe (depends on the bridge above + FM-01).
 
-### Milestone 4b — ACE-Step music-generation bridge · 🧪 Built offline ([Unreleased])
+### Milestone 4b — ACE-Step music-generation bridge · 🧪 Built offline (v0.14.1) {#milestone-4b-ace-step}
 
 A generative-AI bridge in the Milestone 4 mold: a client for the REST server of
 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT, text/tags/lyrics →
@@ -1275,12 +1282,13 @@ properly:
 
 ## v1.0.0 — Consolidation {#v100-consolidation}
 
-With the feature surface at **509 tools** in v0.14.0 (the generated Tools-reference
+With the feature surface at **514 tools** in v0.14.1 (the generated Tools-reference
 total, and what the built server lists with default config), the road to 1.0 is
 a set of **measurable consolidation gates**, not a new feature wave. Configuration
-changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 494,
-`TDMCP_TOOL_PROFILE=safe` 458 and `TDMCP_TOOL_PROFILE=directory` 17, while the
-opt-in `TDMCP_RAG_APPLY_CARD=1` adds `apply_creative_card` for 510. Each gate
+changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 499,
+`TDMCP_TOOL_PROFILE=safe` 463 and `TDMCP_TOOL_PROFILE=directory` 17, while the
+opt-in `TDMCP_RAG_APPLY_CARD=1` adds `apply_creative_card` for 515 and
+`TDMCP_ACE_ENABLED=1` adds the four music tools for 518. Each gate
 below states the current posture and what "done" looks like, using the same
 legend as the rest of the page (✅ shipped / 🧪 in progress / ⬜ planned).
 
@@ -1301,7 +1309,8 @@ The contract for a "tdmcp tool" is the `ToolContext` shape
   `add_custom_parameters` and `plan_visual`, and v0.14.0 carries a further
   acknowledged break — the `component_changelog_trail` `entry` datetime now requires
   seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 is the new baseline**. This item
-  closes when the next tagged minor has no breaking change against v0.14.0; see
+  closes when the next tagged minor has no breaking change against v0.14.0 (v0.14.1 has
+  none, but it is a patch, so it does not complete the cycle); see
   [when the clock starts](/reference/API_STABILITY#when-the-clock-starts). It is
   the only open G1 item.
 
