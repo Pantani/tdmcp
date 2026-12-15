@@ -108,6 +108,8 @@ All responses use the envelope `{ "ok": true, "data": … }` or
 | DELETE | `/api/nodes/{path}` | apply a broker-authorized delete/bypass, explicit bypass, or explicit YOLO delete; otherwise Keep |
 | PATCH | `/api/nodes/{path}/metadata` | atomic rename/move/position/color/comment/writable-flag edit with readback and rollback |
 | PATCH | `/api/nodes/{path}/annotation` | edit an Annotate COMP's title/body/RGBA/bounds with per-field readback, redacted text receipts and full snapshot rollback |
+| POST | `/api/nodes/{path}/control_panel` | add live controls to a COMP and bind them `{page?,controls:[{name,type?,min?,max?,default?,bind_to?}]}`; returns `created`, `bound` and `warnings` |
+| POST | `/api/layout` | position nodes `{positions:{"<path>":[x,y]\|"auto"},include_docked?}`; returns `moved` and `missing` |
 | GET | `/api/nodes/{path}/params/{param}/menu` | bounded menu names, labels and current value for read-only failure recovery |
 | POST | `/api/nodes/{path}/params/{param}/pulse` | validate Pulse style and invoke `.pulse()` |
 | GET | `/api/nodes/{path}/custom_params` | bounded custom-page/parameter definitions |
@@ -177,6 +179,12 @@ TOX export/round-trip and package reconciliation endpoints are also structured a
 loopback, Origin and Host checks. Editor insert and package apply are single REST
 mutations and therefore receive one named request-level undo block; follow and
 filesystem export do not create graph undo entries.
+
+`/control_panel` and `/layout` were added in v0.15.0 and also work with exec closed. The
+bridge writes each binding expression itself and refuses targets that carry code, such as
+callbacks, expressions, GLSL and script operators. With an older bridge, the server falls
+back to scripts, which need `TDMCP_BRIDGE_ALLOW_EXEC=1`, so reinstall the bridge when you
+upgrade.
 
 TOX round-trip is additionally gated by
 `TDMCP_PROJECT_RAG_QUARANTINE=1`, refuses the artist bridge port `9980`, accepts

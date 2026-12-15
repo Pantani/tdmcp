@@ -41,15 +41,21 @@ It ships a [local LLM copilot](/reference/cli) (`tdmcp chat`) that handles simpl
 tasks through a local model, and the server stays usable even when TouchDesigner
 is closed.
 
+## Can it generate images, video or music with AI?
+
+Yes, if you turn it on. Images come from fal.ai, video from fal.ai or a local ComfyUI
+server, and music from a local ACE-Step server. All of it is off by default. See
+[AI images & video](/guide/ai-media) and [Music with ACE-Step](/guide/ace-step).
+
 ## Does tdmcp run on macOS and Windows?
 
 Yes, on both — anywhere TouchDesigner and Node.js 22+ run.
 
 ## Is it safe to run?
 
-The bridge runs inside your own TouchDesigner on localhost. For untrusted networks
-you can require a bearer token and disable the code-execution endpoints — see
-[Security](/reference/architecture#security).
+The bridge runs inside your own TouchDesigner on localhost. Arbitrary
+code-execution endpoints are off by default, and you can require a bearer token on
+untrusted networks. See [Security](/reference/architecture#security).
 
 ## How is tdmcp different from other TouchDesigner MCP experiments?
 

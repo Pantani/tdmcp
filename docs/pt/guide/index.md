@@ -46,6 +46,12 @@ um visual rodando.
 <span class="goal-desc">Um loop que evolui sozinho e você deixa rodando.</span>
 </a>
 
+<a class="goal-card" :href="withBase('/pt/guide/ai-media')">
+<span class="goal-emoji">✨</span>
+<span class="goal-title">Gerar imagens e vídeo com IA</span>
+<span class="goal-desc">Transforme um prompt em um fundo para tocar ao vivo.</span>
+</a>
+
 <a class="goal-card" :href="withBase('/pt/guide/prompt-cookbook')">
 <span class="goal-emoji">📚</span>
 <span class="goal-title">Só me dê prompts</span>

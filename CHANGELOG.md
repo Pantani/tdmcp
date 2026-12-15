@@ -10,6 +10,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability
   cycle is marked complete, since v0.15.0 has no breaking change against v0.14.0.
+- **The public docs now cover v0.15.0.** There is a new AI images & video guide (EN/PT),
+  plus cookbook, generator, CLI, FAQ and troubleshooting entries for AI media and
+  `evolve_parameters`, and the two new bridge routes in the API reference.
+- **The privacy policy lists every optional outside service**, including fal.ai, which
+  receives your prompt. It previously said nothing was sent to third parties.
+
+### Fixed
+
+- **The docs no longer say that a bridge token enables arbitrary code execution.** It
+  stays off until `TDMCP_BRIDGE_ALLOW_EXEC=1` is set in TouchDesigner.
 
 ## [0.15.0] - 2026-12-15
 

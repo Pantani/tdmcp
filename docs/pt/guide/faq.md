@@ -41,15 +41,22 @@ Ele inclui um [copiloto LLM local](/reference/cli) (`tdmcp chat`) que resolve
 tarefas simples com um modelo local, e o servidor continua usável mesmo com o
 TouchDesigner fechado.
 
+## Ele gera imagens, vídeo ou música com IA?
+
+Sim, se você ativar. As imagens vêm do fal.ai, os vídeos do fal.ai ou de um servidor
+ComfyUI local, e a música de um servidor ACE-Step local. Tudo vem desligado por padrão.
+Veja [Imagens e vídeo com IA](/pt/guide/ai-media) e
+[Música com ACE-Step](/pt/guide/ace-step).
+
 ## O tdmcp roda no macOS e no Windows?
 
 Sim, nos dois — onde quer que o TouchDesigner e o Node.js 22+ rodem.
 
 ## É seguro rodar?
 
-A ponte roda dentro do seu próprio TouchDesigner, em localhost. Para redes não
-confiáveis você pode exigir um token e desativar os endpoints de execução de
-código — veja [Security](/reference/architecture#security) (em inglês).
+A ponte roda dentro do seu próprio TouchDesigner, em localhost. Os endpoints de
+execução de código arbitrário vêm desligados por padrão, e você pode exigir um token em
+redes não confiáveis. Veja [Segurança](/pt/reference/architecture#security).
 
 ## Como o tdmcp é diferente de outras tentativas de MCP para TouchDesigner?
 

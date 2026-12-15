@@ -2150,6 +2150,40 @@ a kaleidoscopic contact sheet. It defaults to a synthetic Noise source so it pre
 standalone; point `source_path` at any TOP to multiply a live clip. A staple VJ look
 in one call.*
 
+## AI-generated backdrops & music
+
+These need a one-time setup: [AI images & video](/guide/ai-media) or
+[ACE-Step music](/guide/ace-step). Generate before the show, then play live.
+
+> *"Generate a wide AI backdrop of fog rolling through a brutalist hall at dawn, and
+> give me brightness and blur controls."*
+
+*`create_ai_backdrop` generates the image, saves it to disk and wires Movie File In →
+Level → Transform → Blur → Null with Brightness, Blur and Scale controls.*
+
+> *"Create an AI video backdrop of ink blooming in dark water, at half speed."*
+
+*`create_ai_video_backdrop` does the same with a 5-second clip and adds Play and Speed
+controls. Negative speeds play it in reverse.*
+
+> *"Generate 30 seconds of driving 128 bpm techno, then build an audio-reactive visual
+> from it."*
+
+*`generate_music_reactive` creates the track with your local ACE-Step server and builds
+an audio-reactive network over the file.*
+
+### Evolve a look {#evolve-a-look}
+
+> *"Take the feedback_tunnel recipe and evolve it: try rotations of 0.5, 1.5 and 4, blur
+> sizes of 1, 2 and 6, and brightness of 0.9, 0.96 and 0.99. Keep the version with the
+> most motion. Use a population of 8 over 4 generations, with seed 7."*
+
+*`evolve_parameters` builds and scores each combination in a scratch COMP, deletes it,
+and rebuilds only the winner. Scoring by motion needs `TDMCP_BRIDGE_ALLOW_EXEC=1` in
+TouchDesigner. The default, `top_luma`, doesn't, but it simply favors the brightest
+result. A run takes minutes, so use it while designing, not on stage. Experimental, and
+not yet tested against a live TouchDesigner.*
+
 ## Mixing & layering
 
 > *"Stack four layers with blend modes and opacity, each with mute and solo, so I can

@@ -41,6 +41,7 @@ Full guides and reference live on the **docs site → <https://pantani.github.io
 | [Your first visual](https://pantani.github.io/tdmcp/guide/first-visual) | [Environment variables](https://pantani.github.io/tdmcp/reference/environment) |
 | [Shader Park](https://pantani.github.io/tdmcp/guide/shader-park) | [CLI & local copilot](https://pantani.github.io/tdmcp/reference/cli) |
 | [Prompt cookbook](https://pantani.github.io/tdmcp/guide/prompt-cookbook) | [Bridge & REST API](https://pantani.github.io/tdmcp/reference/bridge-api) |
+| [AI images & video](https://pantani.github.io/tdmcp/guide/ai-media) | [API stability](https://pantani.github.io/tdmcp/reference/API_STABILITY) |
 | [Recipe gallery](https://pantani.github.io/tdmcp/guide/recipes) | [Roadmap](docs/ROADMAP.md) |
 | [Troubleshooting](https://pantani.github.io/tdmcp/guide/troubleshooting) | [Deployment](docs/DEPLOYMENT.md) |
 
@@ -165,6 +166,15 @@ always-current
 [tools reference](https://pantani.github.io/tdmcp/reference/tools) and the
 [recipe gallery](https://pantani.github.io/tdmcp/guide/recipes).
 
+## Optional: AI images, video and music
+
+Turn a prompt into a backdrop or a soundtrack, then play it live. Images use
+[fal.ai](https://fal.ai), video uses fal.ai or your own ComfyUI server, and music uses a
+local ACE-Step 1.5 server. All of it is off by default, and none of it has been tested
+against a live service yet. Setup:
+[AI images & video](https://pantani.github.io/tdmcp/guide/ai-media) ·
+[Music with ACE-Step](https://pantani.github.io/tdmcp/guide/ace-step).
+
 ## Optional: Creative RAG
 
 A local, opt-in creative repertoire of open-licensed artworks/artists/techniques
@@ -175,11 +185,11 @@ Full guide: [docs/CREATIVE_RAG.md](docs/CREATIVE_RAG.md).
 
 ## Security
 
-The bridge runs **arbitrary Python inside your TD process** and listens on port
-`9980` on all interfaces — treat it like an open door to that machine. Run it only
-on a trusted network, and for untrusted networks turn on bridge auth
-(`TDMCP_BRIDGE_TOKEN`) and/or disable the exec endpoints
-(`TDMCP_BRIDGE_ALLOW_EXEC=0`). Details:
+The bridge runs inside your TouchDesigner process and listens on port `9980`. By default
+it refuses requests from other machines and keeps the arbitrary-Python endpoints closed.
+Setting `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner opens them, so do that only on a
+machine you trust. If you expose the bridge to a network, set `TDMCP_BRIDGE_TOKEN` too.
+Details:
 [Security](https://pantani.github.io/tdmcp/reference/architecture#security).
 
 ## Links & community

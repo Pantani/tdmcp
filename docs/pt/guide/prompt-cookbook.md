@@ -2197,6 +2197,41 @@ sozinho; aponte `source_path` para qualquer TOP e multiplique um clipe ao vivo n
 parede de vídeo estilo folha de contato, com trepidação orgânica célula a célula — um
 staple de VJ numa chamada só.*
 
+## Fundos e música gerados por IA
+
+Estes exemplos exigem uma configuração inicial: [Imagens e vídeo com IA](/pt/guide/ai-media)
+ou [Música com ACE-Step](/pt/guide/ace-step). Gere antes do show e toque ao vivo.
+
+> *"Gere um fundo panorâmico com IA de neblina atravessando um salão brutalista ao
+> amanhecer, com controles de brilho e blur."*
+
+*`create_ai_backdrop` gera a imagem, salva no disco e conecta Movie File In → Level →
+Transform → Blur → Null com controles de Brightness, Blur e Scale.*
+
+> *"Crie um fundo de vídeo com IA de tinta se abrindo em água escura, na metade da
+> velocidade."*
+
+*`create_ai_video_backdrop` faz o mesmo com um clipe de 5 segundos e adiciona controles de
+Play e Speed. Velocidades negativas tocam o clipe ao contrário.*
+
+> *"Gere 30 segundos de techno intenso a 128 bpm e monte um visual reativo a áudio em cima
+> dele."*
+
+*`generate_music_reactive` cria a faixa com o seu servidor ACE-Step local e constrói uma
+rede reativa a áudio sobre o arquivo.*
+
+### Evoluir um look {#evoluir-um-look}
+
+> *"Pegue a receita feedback_tunnel e evolua: teste rotações de 0.5, 1.5 e 4, blur de 1, 2
+> e 6, e brilho de 0.9, 0.96 e 0.99. Fique com a versão com mais movimento. Use população
+> de 8 por 4 gerações, com seed 7."*
+
+*`evolve_parameters` constrói e pontua cada combinação em um COMP temporário, apaga e
+reconstrói só a vencedora. Pontuar por movimento exige `TDMCP_BRIDGE_ALLOW_EXEC=1` no
+TouchDesigner. O padrão, `top_luma`, não exige, mas apenas favorece o resultado mais
+claro. Uma execução leva minutos, então use durante a criação, não no palco. É
+experimental e ainda não foi testado com o TouchDesigner aberto.*
+
 ## Mixagem e camadas
 
 > *"Empilhe quatro camadas com modos de mistura e opacidade, cada uma com mute e

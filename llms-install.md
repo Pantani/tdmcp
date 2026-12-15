@@ -115,7 +115,7 @@ success.
 - Full step-by-step runbook with troubleshooting:
   [`tdmcp-install-prompt.md`](tdmcp-install-prompt.md). Docs:
   <https://pantani.github.io/tdmcp/>.
-- **Security:** the bridge runs **arbitrary Python inside your TD process** and
-  listens on port `9980` on all interfaces. Run it only on a trusted network; for
-  untrusted ones set the same `TDMCP_BRIDGE_TOKEN` in both the server's and TD's
-  environment, and/or `TDMCP_BRIDGE_ALLOW_EXEC=0` in TD.
+- **Security:** the bridge listens on port `9980`. By default it refuses requests from
+  other machines and keeps the arbitrary-Python endpoints closed;
+  `TDMCP_BRIDGE_ALLOW_EXEC=1` in TD's environment opens them. On an untrusted network,
+  set the same `TDMCP_BRIDGE_TOKEN` in both the server's and TD's environment.

@@ -290,6 +290,19 @@ commands:
 | `marketplace-index-seed` | Write a guarded starter marketplace seed JSON. |
 | `one-source-five-ways` | Generate five deterministic remix briefs from one source. |
 
+v0.15.0 adds AI media generation and parameter search:
+
+| Subcommand | What it does |
+| --- | --- |
+| `create-ai-texture`, `create-ai-backdrop` | Generate an image and add it as a TOP or a controllable backdrop. |
+| `create-ai-video`, `create-ai-video-backdrop` | Generate a clip and add it as a TOP or a controllable backdrop. |
+| `evolve-parameters` | Search parameter combinations of a recipe and rebuild the best one (experimental). |
+| `music generate`, `music reactive` | Generate a music bed, optionally with an audio-reactive network over it. |
+| `music submit`, `music job` | Queue a music generation and check on it. |
+
+The image and video commands need a [provider](/guide/ai-media); the `music` commands need
+[ACE-Step](/guide/ace-step).
+
 ### Packaging, narration & preview subcommands
 
 | Subcommand | What it does |

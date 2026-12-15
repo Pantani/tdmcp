@@ -90,6 +90,15 @@ parameter names and may need a nudge. Just say what's wrong:
 
 The AI can measure cook times and optimize the heaviest parts.
 
+## "Video generation needs a provider"
+
+AI images, video and music are off until you set them up. Choose a provider in
+[AI images & video](/guide/ai-media) or enable [ACE-Step](/guide/ace-step), then restart
+your AI client.
+
+If you already set a provider and still see this, its other required setting is missing:
+`TDMCP_FAL_KEY` for `fal`, or `TDMCP_COMFYUI_VIDEO_WORKFLOW` for `comfyui`.
+
 ## TDAbleton Mapper is not moving Ableton
 
 For the MediaPipe hands to Auto Filter flow, AbletonMCP is not part of the runtime
