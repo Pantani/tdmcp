@@ -1,7 +1,7 @@
 import type { ToolExtra } from "../tools/types.js";
 import type { Logger } from "../utils/logger.js";
 import type { AceStepClient } from "./aceStepClient.js";
-import { AceApiError, AceTimeoutError } from "./types.js";
+import { AceApiError, AceConnectionError, AceTimeoutError } from "./types.js";
 import type { AceGenerateRequest, GenerateResult, JobStatus } from "./validators.js";
 
 /**
@@ -193,21 +193,27 @@ function statusMessage(st: JobStatus, elapsedSeconds: number): string {
 }
 
 /**
- * Polls one job, but makes sure a `getJob` transport/API failure (e.g. a
- * `/query_result` timeout) carries the submitted job id and the recovery path.
- * Without this the caller sees generic timeout text after a successful submit,
- * cannot resume with `get_music_job`, and a retry submits a second job.
+ * Polls one job, but makes sure a `getJob` transport failure (a `/query_result`
+ * timeout, a dropped connection, or an error response) carries the submitted job
+ * id and the recovery path. Without this the caller sees generic failure text
+ * after a successful submit, cannot resume with `get_music_job`, and a retry
+ * submits a second job.
  */
 async function pollJob(client: AceStepClient, jobId: string): Promise<JobStatus> {
   try {
     return await client.getJob(jobId);
   } catch (err) {
-    if (err instanceof AceTimeoutError || err instanceof AceApiError) {
+    if (
+      err instanceof AceTimeoutError ||
+      err instanceof AceApiError ||
+      err instanceof AceConnectionError
+    ) {
       if (err.message.includes(jobId)) throw err;
       const hint = `${err.message} Job ${jobId} may still be running on the server; collect it with get_music_job {job_id:"${jobId}"}.`;
-      throw err instanceof AceTimeoutError
-        ? new AceTimeoutError(hint, { cause: err })
-        : new AceApiError(hint, { status: err.status, cause: err });
+      if (err instanceof AceTimeoutError) throw new AceTimeoutError(hint, { cause: err });
+      if (err instanceof AceApiError)
+        throw new AceApiError(hint, { status: err.status, cause: err });
+      throw new AceConnectionError(hint, { cause: err });
     }
     throw err;
   }

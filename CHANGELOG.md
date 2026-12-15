@@ -11,12 +11,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **ACE-Step 1.5 music generation (opt-in, off by default).** Turns a text/tags
   prompt and optional `[verse]`/`[chorus]` lyrics into a WAV through a local
   [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) API server that you
-  install yourself. Everything is gated behind `TDMCP_ACE_ENABLED` (default
-  **false**), so a fresh install registers none of it. See
-  [the guide](docs/guide/ace-step.md).
-  - `generate_music` (Layer 3) — returns `{ wavPath, seconds, seed }`, or a `job_id`
-    with `mode: "job"`. `mode: "auto"` stays blocking unless `TDMCP_ACE_RTF` is
-    calibrated, and blocking calls return `observed_rtf` to calibrate it from.
+  install yourself. The MCP tools are gated behind `TDMCP_ACE_ENABLED` (default
+  **false**), so a fresh install registers none of them; the `song_to_show`
+  prompt and the `music` CLI verbs stay listed but refuse to run until it is
+  enabled. See [the guide](docs/guide/ace-step.md).
+  - `generate_music` (Layer 3) — a blocking call returns `{ wavPath }` plus
+    `seconds`, `seed` and `observed_rtf` when they are known (each is optional and
+    omitted when the request gives no duration/seed and the server does not report
+    it); `mode: "job"` returns a `job_id` instead. `mode: "auto"` stays blocking
+    unless `TDMCP_ACE_RTF` is calibrated, and `observed_rtf` is what you calibrate
+    it from.
   - `generate_music_reactive` (Layer 1) — generates a bed and builds an
     audio-reactive network over it through `create_audio_reactive`.
   - `submit_music_job` / `get_music_job` (Layer 3) — async jobs. The first poll

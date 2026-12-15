@@ -7,7 +7,7 @@ import {
   type RunGenerationOptions,
   runGeneration,
 } from "../../src/ace-client/runGeneration.js";
-import { AceApiError, AceTimeoutError } from "../../src/ace-client/types.js";
+import { AceApiError, AceConnectionError, AceTimeoutError } from "../../src/ace-client/types.js";
 import type { AceGenerateRequest } from "../../src/ace-client/validators.js";
 import type { ToolExtra } from "../../src/tools/types.js";
 import {
@@ -259,6 +259,17 @@ describe("runGeneration — failure states", () => {
     const err = await runGeneration(makeClient(), REQ, baseOpts()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AceApiError);
     expect((err as Error).message).toContain("query boom");
+    expect((err as Error).message).toContain("task-1");
+    expect((err as Error).message).toMatch(/get_music_job/);
+  });
+
+  it("a connection drop while polling still keeps the job id + recovery path", async () => {
+    // Submit succeeds, but the poll's /query_result fetch fails at the transport layer
+    // (a dropped connection -> AceConnectionError). The caller must still learn the id.
+    mockAce(server, [runningRow()]);
+    server.use(http.post(`${ACE_BASE}/query_result`, () => HttpResponse.error()));
+    const err = await runGeneration(makeClient(), REQ, baseOpts()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceConnectionError);
     expect((err as Error).message).toContain("task-1");
     expect((err as Error).message).toMatch(/get_music_job/);
   });
