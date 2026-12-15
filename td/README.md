@@ -35,8 +35,12 @@ All create the same idempotent `tdmcp_bridge` COMP and can be undone with
 (`Dialogs → Textport and DATs`):
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.14.0/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
 ```
+
+If you get `HTTP Error 404`, that version's tag is still being published. Replace the
+version in the URL with the one on the
+[latest release](https://github.com/Pantani/tdmcp/releases/latest) page and paste it again.
 
 It downloads the bridge to `~/tdmcp-bridge/modules` and starts it on port 9980.
 (Needs the repo reachable; if it is private, use B or C.)

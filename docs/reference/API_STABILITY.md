@@ -51,6 +51,9 @@ optional dependency is absent.
 | `projectRag?` | no | Optional local Project RAG service (`TDMCP_RAG_ENABLED=1 && TDMCP_PROJECT_RAG_ENABLED=1`); backs read-only `tdmcp://project/*` resources only. |
 | `deferNonCoreTools?` | no | Set by `TDMCP_TOOL_PROFILE=core`: every tool is registered as under `full`, but only an everyday set is listed until `find_tool` enables the rest. |
 | `toolCatalog?` | no | Every tool registered on this server, filled in during registration; backs `find_tool`. |
+| `imageGen?`, `imageCacheDir?` | no | Image-generation provider (`TDMCP_IMAGE_GEN_PROVIDER`) and its cache folder; `imageGen` is `undefined` when off. |
+| `videoGen?`, `videoCacheDir?`, `videoGenTimeoutMs?` | no | Video-generation provider (`TDMCP_VIDEO_GEN_PROVIDER`), its cache folder and timeout; `videoGen` is `undefined` when off. |
+| `aceClient?` | no | ACE-Step music client (`TDMCP_ACE_ENABLED=1`); `undefined` when off. |
 | `buildLog?` | no | Local build log (`TDMCP_BUILD_LOG`); `undefined` when off. `finalize` writes to it. |
 
 This table is descriptive, not the source of truth — `src/tools/types.ts` is.
@@ -189,7 +192,9 @@ breaking change against the baseline. A breaking change in any tag, patches
 included, makes that tag the new baseline.
 
 **The current baseline is v0.14.0**, so G1's first part closes when the next tagged
-minor has no breaking change against it.
+minor has no breaking change against it. v0.15.0 is prepared as that minor: it only
+adds tools and optional `ToolContext` fields, so the cycle completes once `v0.15.0` is
+tagged.
 
 v0.13.2 first reset the clock. It was a patch release, yet it tightened existing fields
 without a major bump, contrary to the guarantee above:

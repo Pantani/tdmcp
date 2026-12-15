@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-15
+
+AI image, video and music generation, all off by default, plus control panels and
+layout that work with bridge exec off. No breaking tool-API change against v0.14.0.
+Everything here was tested offline only, not against a live TouchDesigner or a live
+generation service. **Reinstall the bridge** to get its two new routes.
+
 ### Added
 
 - **AI texture asset lane** — a hosted text-to-image (txt2img) lane that turns a
@@ -118,9 +125,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the GitHub Release and the `v0.14.0` tag, 2026-12-11) instead of describing it as
   prepared/unpublished, refreshes the v1.0 consolidation tool counts to the v0.14.0
   surface (509 default; 494 `TDMCP_RAW_PYTHON=off`, 458 `TDMCP_TOOL_PROFILE=safe`,
-  17 `TDMCP_TOOL_PROFILE=directory`, 510 with the opt-in `TDMCP_RAG_APPLY_CARD=1`),
-  and adds an "In flight" subsection tracking the open music (#141) and AI-video
-  (#140) branches as not-yet-shipped. No live-evidence boundary is upgraded.
+  17 `TDMCP_TOOL_PROFILE=directory`, 510 with the opt-in `TDMCP_RAG_APPLY_CARD=1`).
+  No live-evidence boundary is upgraded.
 
 ### Fixed
 
@@ -3730,7 +3736,8 @@ API on its first live run, and is fail-forward (per-item warnings, never throws)
 [0.8.0]: https://github.com/Pantani/tdmcp/compare/v0.7.1...fa7d33c2a8093d85cbad6226f62f28714a0af8fb
 [0.7.1]: https://github.com/Pantani/tdmcp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Pantani/tdmcp/compare/v0.6.1...v0.7.0
-[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Pantani/tdmcp/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pantani/tdmcp/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/Pantani/tdmcp/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/Pantani/tdmcp/compare/v0.13.0...v0.13.1

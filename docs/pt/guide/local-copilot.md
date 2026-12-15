@@ -269,8 +269,12 @@ TouchDesigner. O jeito mais fácil é arrastar o `.tox` do release — sem Textp
 Enter:
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.14.0/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
 ```
+
+Se aparecer `HTTP Error 404`, a tag dessa versão ainda está sendo publicada. Troque a
+versão na URL pela que aparece na página da
+[última release](https://github.com/Pantani/tdmcp/releases/latest) e cole de novo.
 
 Você deve ver `[tdmcp] bridge running on port 9980`. Veja
 [Instalação](/pt/guide/install#turn-on-the-bridge) para os detalhes e como remover
