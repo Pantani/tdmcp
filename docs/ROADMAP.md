@@ -1033,21 +1033,22 @@ dry-run MVP shipped in v0.10.0; the live backends still need future code changes
 and **nothing in it is a live hardware claim**. The exhaustive, item-by-item backlog lives in the
 [planning archive](#full-backlog).
 
-### In flight — on branches, not yet on `main` {#in-flight}
+### On `main`, not yet released {#in-flight}
 
-One feature branch is open as a draft pull request. It is **not in any tagged
-release and not on `main`** — its tools do not exist in the installed package yet,
-and its providers default **off**. Listed here so the roadmap tracks what is coming
-next, distinct from what has shipped. The ACE-Step music tools
-([PR #141](https://github.com/Pantani/tdmcp/pull/141)) have since landed on `main`
-under `[Unreleased]`; see Milestone 4b below.
+These landed on `main` under `[Unreleased]`. They are **not in any tagged release**,
+so the installed package does not have them yet. The hosted/local generation
+providers default **off**. Both lanes are built and tested offline only, with no
+live validation.
 
-- ⬜ **AI video lane (NEvo-inspired)** —
-  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
-  (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
+- 🧪 **AI music generation (ACE-Step 1.5)** —
+  [PR #141](https://github.com/Pantani/tdmcp/pull/141). See Milestone 4b below.
+- 🧪 **AI image and video lanes (NEvo-inspired)** —
+  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_texture` and
+  `create_ai_video` (Layer 2), `create_ai_backdrop` and `create_ai_video_backdrop`
+  (Layer 1), via `TDMCP_IMAGE_GEN_PROVIDER` (hosted fal) and
   `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
-  experimental offline `evolve_parameters`. Its default paths no longer need bridge
-  exec; UNVERIFIED live (needs TouchDesigner + a GPU).
+  experimental offline `evolve_parameters`. The default paths no longer need bridge
+  exec. UNVERIFIED live (needs TouchDesigner, plus a fal key or a local GPU).
 
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
