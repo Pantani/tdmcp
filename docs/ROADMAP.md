@@ -1036,17 +1036,22 @@ package yet, and every flag below defaults **off**. Listed here so the roadmap
 tracks what is coming next, distinct from what has shipped.
 
 - ⬜ **AI music generation (ACE-Step 1.5)** —
-  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Adds `generate_music`
-  (Layer 3), `generate_music_reactive` (Layer 1), `submit_music_job` /
-  `get_music_job` (Layer 3), a `song_to_show` prompt, `music …` CLI verbs and an
-  EN+PT guide — all gated behind `TDMCP_ACE_ENABLED` (default `false`). Offline
-  gates green; no live probe yet. Self-tagged Milestone 4b. 🧪 built-offline.
+  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Adds the music **tools** —
+  `generate_music` (Layer 3), `generate_music_reactive` (Layer 1),
+  `submit_music_job` / `get_music_job` (Layer 3) — plus `music …` CLI verbs and an
+  EN+PT guide, all gated behind `TDMCP_ACE_ENABLED` (default `false`): with the
+  flag off, none of the tools register. The `song_to_show` **prompt** registers
+  unconditionally (prompts are not flag-gated), but it drives those same gated
+  tools, so it is only actionable once the flag is on. Offline gates green; no
+  live probe yet. Self-tagged Milestone 4b. 🧪 built-offline.
 - ⬜ **AI video lane (NEvo-inspired)** —
   [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
   (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
   `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
-  experimental offline `evolve_parameters`. Offline gates green; UNVERIFIED live
-  (needs TouchDesigner + a GPU). CI currently reports one check not yet passing.
+  experimental offline `evolve_parameters`. Typecheck, build, Biome and the unit
+  suite pass, but the offline `Bridge Exec OFF Smoke` check currently **fails** on
+  CI (head `0ab9ed21`), so this branch is not green yet; UNVERIFIED live (needs
+  TouchDesigner + a GPU).
 
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
