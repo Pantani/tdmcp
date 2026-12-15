@@ -94,6 +94,21 @@ export async function generateMusicReactiveImpl(
     return errorResult(friendlyAceError(err));
   }
 
+  // 1a) The bed is ready, but building the TD network is more work on a call the
+  //     client may have cancelled while the (long) generation ran. runGeneration
+  //     already refuses a result that lands post-cancel; this closes the window
+  //     between a clean generation and the build. Keep the WAV path so the caller
+  //     can still drive create_audio_reactive against the finished bed.
+  if (extra?.signal?.aborted) {
+    return augmentWithGeneration(
+      errorResult(
+        "Cancelled after the bed was generated, so the reactive network was not built. " +
+          "The WAV above was still written — pass it to create_audio_reactive to build the visual.",
+      ),
+      gen,
+    );
+  }
+
   // 2) Build the reactive network over the generated WAV.
   const reactive = await createAudioReactiveImpl(ctx, {
     audio_source: "file",

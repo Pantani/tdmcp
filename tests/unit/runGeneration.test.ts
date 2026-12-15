@@ -236,6 +236,59 @@ describe("runGeneration — stopping the wait (upstream has no cancel API)", () 
     expect(err).toBeInstanceOf(AceTimeoutError);
     expect((err as Error).message).toContain("task-1");
   });
+
+  it("an abort DURING a slow poll stops waiting promptly, not at the per-request timeout", async () => {
+    // C9: the signal must reach the in-flight getJob so a cancelled call stops at
+    // once instead of waiting out timeoutMs. The poll fetch hangs, then its own
+    // (combined) signal aborts — the error names the job and the recovery path.
+    const controller = new AbortController();
+    const { extra } = spyExtra({ controller });
+    const fetchImpl = ((url: string | URL, init?: RequestInit) => {
+      if (String(url).endsWith("/release_task")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: { task_id: "task-1" }, code: 200, error: null })),
+        );
+      }
+      queueMicrotask(() => controller.abort()); // abort while the poll is in flight
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          const e = new Error("aborted");
+          e.name = "AbortError";
+          reject(e);
+        });
+      });
+    }) as typeof fetch;
+    // A huge per-request timeout: only the abort can end this wait.
+    const client = new AceStepClient({
+      baseUrl: ACE_BASE,
+      timeoutMs: 600000,
+      defaultSteps: 8,
+      outputDir: aceOutputDir(),
+      fetchImpl,
+    });
+    const err = await runGeneration(client, REQ, baseOpts({ extra })).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceApiError);
+    expect((err as Error).message).toMatch(/task-1 keeps running/);
+    expect((err as Error).message).toMatch(/get_music_job/);
+  });
+
+  it("refuses a done that lands after the client cancelled, instead of returning sync", async () => {
+    // C9: the cancellation arrives while the terminal poll is in flight (here, during
+    // the progress emit) AFTER getJob resolved `done`. The late success must not win.
+    mockAce(server, [DONE]);
+    const controller = new AbortController();
+    const { extra, sendNotification } = spyExtra({ controller });
+    sendNotification.mockImplementation(async () => {
+      controller.abort();
+    });
+    const err = await runGeneration(
+      makeClient(),
+      REQ,
+      baseOpts({ extra, now: fakeClock(1000) }),
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AceApiError);
+    expect((err as Error).message).toMatch(/task-1 keeps running/);
+  });
 });
 
 describe("runGeneration — failure states", () => {

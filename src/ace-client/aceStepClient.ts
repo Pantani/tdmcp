@@ -185,24 +185,48 @@ export class AceStepClient {
   }
 
   /**
+   * The per-request timeout as an `AbortSignal`, combined with an optional caller
+   * signal (a cancelled MCP call, or the generation deadline): whichever aborts
+   * first wins, so a cancelled client no longer waits out a slow `/query_result`
+   * or audio download. `done()` must run in a `finally` to clear the timer and
+   * drop the caller-signal listener.
+   */
+  private withTimeout(signal: AbortSignal | undefined): { signal: AbortSignal; done: () => void } {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const onAbort = () => controller.abort();
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
+    return {
+      signal: controller.signal,
+      done: () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+      },
+    };
+  }
+
+  /**
    * One request with the timeout held across BOTH the response headers and the
    * JSON body read. `fetch` resolves as soon as the headers arrive, so a timer
    * cleared at that point would leave a stalled body read running forever; here
    * an abort in either phase surfaces as `AceTimeoutError` (the audio download
-   * already uses this ordering).
+   * already uses this ordering). An optional caller `signal` aborts the request
+   * early (cancelled MCP call / deadline) and also surfaces as `AceTimeoutError`;
+   * the poll loop re-labels that as the honest "job keeps running" message.
    */
   private async fetchJson(
     method: string,
     path: string,
     body: unknown,
+    signal?: AbortSignal,
   ): Promise<{ response: Response; json: unknown }> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const { signal: combined, done } = this.withTimeout(signal);
     try {
       this.logger.debug(`ACE ${method} ${path}`);
       const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
-        signal: controller.signal,
+        signal: combined,
         headers: this.buildHeaders(body),
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
@@ -211,7 +235,7 @@ export class AceStepClient {
     } catch (err) {
       throw this.toTransportError(err, method, path);
     } finally {
-      clearTimeout(timer);
+      done();
     }
   }
 
@@ -220,8 +244,9 @@ export class AceStepClient {
     path: string,
     schema: z.ZodType<T>,
     body?: unknown,
+    signal?: AbortSignal,
   ): Promise<T> {
-    const { response, json } = await this.fetchJson(method, path, body);
+    const { response, json } = await this.fetchJson(method, path, body, signal);
     const failure = extractErrorMessage(json);
     if (!response.ok || failure) {
       throw new AceApiError(
@@ -270,18 +295,24 @@ export class AceStepClient {
 
   /**
    * `POST /query_result` for one id. On success this also downloads the audio
-   * (once), so `wavPath` is always a real local file that TD can open.
+   * (once), so `wavPath` is always a real local file that TD can open. An optional
+   * `signal` (a cancelled MCP call or the poll deadline) aborts both the query and
+   * the audio download in flight, instead of waiting out the per-request timeout.
    */
-  async getJob(jobId: string): Promise<JobStatus> {
-    const { data } = await this.request("POST", "/query_result", QueryResultSchema, {
-      task_id_list: [jobId],
-    });
+  async getJob(jobId: string, signal?: AbortSignal): Promise<JobStatus> {
+    const { data } = await this.request(
+      "POST",
+      "/query_result",
+      QueryResultSchema,
+      { task_id_list: [jobId] },
+      signal,
+    );
     const row = data[0];
     if (!row) throw new AceApiError(`ACE-Step returned no row for job ${jobId}.`);
     const item = firstResultItem(row.result);
 
     if (row.status === 2) return { status: "error", error: failureMessage(row.result, item) };
-    if (row.status === 1) return this.finishedJob(jobId, item);
+    if (row.status === 1) return this.finishedJob(jobId, item, signal);
     // Upstream answers an unknown id with status 0 and an empty list, forever.
     if (!item) {
       throw new AceApiError(
@@ -295,9 +326,13 @@ export class AceStepClient {
     };
   }
 
-  private async finishedJob(jobId: string, item: ResultItem | undefined): Promise<JobStatus> {
+  private async finishedJob(
+    jobId: string,
+    item: ResultItem | undefined,
+    signal?: AbortSignal,
+  ): Promise<JobStatus> {
     if (!item?.file) throw new AceApiError(`ACE-Step job ${jobId} finished without an audio file.`);
-    const wavPath = await this.downloadAudio(jobId, item.file);
+    const wavPath = await this.downloadAudio(jobId, item.file, signal);
     const seconds = positive(item.metas?.duration);
     const seed = parseSeed(item.seed_value);
     return {
@@ -327,13 +362,13 @@ export class AceStepClient {
   }
 
   /** Idempotent: polling a finished job again reuses the file already on disk. */
-  private async downloadAudio(jobId: string, file: string): Promise<string> {
+  private async downloadAudio(jobId: string, file: string, signal?: AbortSignal): Promise<string> {
     const url = this.audioUrl(file);
     const dest = this.destinationFor(jobId, url);
     const existing = await stat(dest).catch(() => undefined);
     if (existing && existing.size > 0) return dest;
 
-    const bytes = await this.fetchAudioBytes(url);
+    const bytes = await this.fetchAudioBytes(url, signal);
     await mkdir(this.outputDir, { recursive: true });
     // Written beside the target and renamed, so TD can never open a partial file.
     const temp = `${dest}.${randomUUID()}.tmp`;
@@ -347,14 +382,14 @@ export class AceStepClient {
     return dest;
   }
 
-  private async fetchAudioBytes(url: URL): Promise<Uint8Array> {
+  private async fetchAudioBytes(url: URL, signal?: AbortSignal): Promise<Uint8Array> {
     const path = url.pathname;
-    const controller = new AbortController();
     // Held across the body read: a large WAV is slow to arrive after the headers.
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    // A caller `signal` aborts the download in flight when the client cancels.
+    const { signal: combined, done } = this.withTimeout(signal);
     try {
       const response = await this.fetchImpl(url, {
-        signal: controller.signal,
+        signal: combined,
         headers: this.buildHeaders(undefined),
       });
       if (!response.ok) {
@@ -367,7 +402,7 @@ export class AceStepClient {
       if (err instanceof AceApiError) throw err;
       throw this.toTransportError(err, "GET", path);
     } finally {
-      clearTimeout(timer);
+      done();
     }
   }
 
