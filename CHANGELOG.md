@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Roadmap reconciled with the published v0.14.0** — `docs/ROADMAP.md` now reports
+  v0.14.0 as the latest published release (npm `@dpantani/tdmcp@0.14.0` as `latest`,
+  the GitHub Release and the `v0.14.0` tag, 2026-12-11) instead of describing it as
+  prepared/unpublished, refreshes the v1.0 consolidation tool counts to the v0.14.0
+  surface (509 default; 494 `TDMCP_RAW_PYTHON=off`, 458 `TDMCP_TOOL_PROFILE=safe`,
+  17 `TDMCP_TOOL_PROFILE=directory`, 510 with the opt-in `TDMCP_RAG_APPLY_CARD=1`),
+  and adds an "In flight" subsection tracking the open music (#141) and AI-video
+  (#140) branches as not-yet-shipped. No live-evidence boundary is upgraded.
+
 ## [0.14.0] - 2026-12-11
 
 ### Added
