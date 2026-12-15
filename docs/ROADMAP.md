@@ -1035,21 +1035,13 @@ and **nothing in it is a live hardware claim**. The exhaustive, item-by-item bac
 
 ### In flight — on branches, not yet on `main` {#in-flight}
 
-Two feature branches are open as draft pull requests. They are **not in any
-tagged release and not on `main`** — their tools do not exist in the installed
-package yet, and every flag below defaults **off**. Listed here so the roadmap
-tracks what is coming next, distinct from what has shipped.
+One feature branch is open as a draft pull request. It is **not in any tagged
+release and not on `main`** — its tools do not exist in the installed package yet,
+and its providers default **off**. Listed here so the roadmap tracks what is coming
+next, distinct from what has shipped. The ACE-Step music tools
+([PR #141](https://github.com/Pantani/tdmcp/pull/141)) have since landed on `main`
+under `[Unreleased]`; see Milestone 4b below.
 
-- ⬜ **AI music generation (ACE-Step 1.5)** —
-  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Adds the music **tools** —
-  `generate_music` (Layer 3), `generate_music_reactive` (Layer 1),
-  `submit_music_job` / `get_music_job` (Layer 3). `TDMCP_ACE_ENABLED` (default
-  `false`) gates whether these tools work: with the flag off the MCP tools do not
-  register, and the matching `music …` CLI verbs stay listed but return a friendly
-  "enable it" error. The `song_to_show` **prompt** and the EN+PT guide pages are
-  always present — prompts and docs are not flag-gated — but the prompt drives the
-  gated tools, so it is only actionable once the flag is on. Offline gates green;
-  no live probe yet. Self-tagged Milestone 4b. 🧪 built-offline.
 - ⬜ **AI video lane (NEvo-inspired)** —
   [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
   (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
@@ -1140,6 +1132,35 @@ path is the one validatable without a local GPU.
   the top trend in the scout, four-surface unanimous H.
 - ✅ `create_llm_chain` (dotsimulate LOPs).
 - ✅ `create_ai_mirror` combo recipe (depends on the bridge above + FM-01).
+
+### Milestone 4b — ACE-Step music-generation bridge · 🧪 Built offline ([Unreleased])
+
+A generative-AI bridge in the Milestone 4 mold: a client for the REST server of
+[ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT, text/tags/lyrics →
+audio), which users install themselves and tdmcp never bundles. Every tool
+registers, is unit-tested offline, and degrades to a friendly `errorResult` when
+the server is absent. Everything is gated behind **`TDMCP_ACE_ENABLED` (default
+off)**. The contract is source-verified against upstream's `acestep/api/http/*`.
+Live status and the probe runbook live in [the guide](guide/ace-step.md).
+
+Sharing one GPU with TD's render makes this a pre-render bed generator, not a
+real-time jam: design around "queue the next bed."
+
+- 🧪 `generate_music` (L3) — prompt/tags (+ optional `[verse]`/`[chorus]` lyrics,
+  duration, `seed`, `inference_steps`, `guidance_scale`) → `{ wavPath, seconds,
+  seed }`, downloaded to a local path TD can open. `mode: auto|sync|job` ships
+  **inert** (stays sync until `TDMCP_ACE_RTF` is calibrated; the sync branch
+  returns `observed_rtf` to calibrate it from).
+- 🧪 `generate_music_reactive` (L1) — generates a bed and drops it into an
+  audio-reactive network through the existing `create_audio_reactive`
+  `audio_source:"file"` seam.
+- 🧪 `submit_music_job` / `get_music_job` (L3) — async jobs on upstream's
+  `/release_task` + `/query_result`. No cancel tool: upstream has no cancel API.
+- 🧪 `song_to_show` MCP prompt — turns a song idea into a generated bed + reactive
+  show.
+- 🧪 Infra: `src/ace-client/` (typed client mirroring the TD client) + `TDMCP_ACE_*`
+  config. Per-call progress uses the SDK's `extra`; whether a client resets its
+  tool-call timeout on progress is client-dependent and UNVERIFIED.
 
 ### Milestone 5 — AI Show Director mixer scene arming · 🧪 Dry-run MVP shipped (v0.10.0); live backends ⬜
 

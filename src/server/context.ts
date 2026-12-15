@@ -1,3 +1,4 @@
+import { AceStepClient } from "../ace-client/aceStepClient.js";
 import { createBuildRecorder } from "../builds/buildLog.js";
 import {
   type CreativeRagService,
@@ -16,7 +17,7 @@ import type { ImageProvider } from "../services/imageGen/types.js";
 import { resolveVideoProvider } from "../services/videoGen/resolve.js";
 import type { VideoGenProvider } from "../services/videoGen/types.js";
 import type { ToolContext } from "../tools/types.js";
-import type { TdmcpConfig } from "../utils/config.js";
+import { aceBaseUrl, type TdmcpConfig } from "../utils/config.js";
 import { createLogger, type Logger } from "../utils/logger.js";
 import { Vault } from "../vault/index.js";
 import { ConnectionManager } from "./connectionManager.js";
@@ -35,8 +36,35 @@ export interface ToolContextOverrides {
   imageGen?: ImageProvider;
   /** Override the video-gen provider (tests inject a fake; undefined keeps config-driven wiring). */
   videoGen?: VideoGenProvider;
+  /** Override the ACE-Step client (tests inject a fake; undefined keeps the config-driven wiring). */
+  aceClient?: AceStepClient;
   /** Override fetch (used by the fixture-recorder CLI to wrap bridge calls). */
   fetchImpl?: typeof fetch;
+}
+
+/**
+ * Builds the opt-in ACE-Step client, honoring a test override and keeping the
+ * config-driven construction out of {@link buildToolContext}. Returns undefined
+ * when ACE-Step is disabled (the default), so the music tools stay unregistered.
+ */
+function resolveAceClient(
+  config: TdmcpConfig,
+  logger: Logger,
+  override: AceStepClient | undefined,
+): AceStepClient | undefined {
+  if (override) return override;
+  if (!config.aceEnabled) return undefined;
+  return new AceStepClient({
+    baseUrl: aceBaseUrl(config),
+    token: config.aceToken,
+    outputDir: config.aceOutputDir,
+    timeoutMs: config.aceTimeoutMs,
+    defaultSteps: config.aceDefaultSteps,
+    syncMaxSeconds: config.aceSyncMaxSeconds,
+    rtf: config.aceRtf,
+    pollMs: config.acePollMs,
+    logger,
+  });
 }
 
 /**
@@ -70,6 +98,7 @@ export function buildToolContext(
   // so the enabled-check lives inside them rather than as a guard here.
   const imageGen = overrides.imageGen ?? resolveImageProvider(config, logger);
   const videoGen = overrides.videoGen ?? resolveVideoProvider(config, logger);
+  const aceClient = resolveAceClient(config, logger, overrides.aceClient);
   return {
     client: connection.client,
     ...(config.bridgeToken !== undefined ? { bridgeToken: config.bridgeToken } : {}),
@@ -101,5 +130,6 @@ export function buildToolContext(
     videoGen,
     videoCacheDir: config.videoCacheDir,
     videoGenTimeoutMs: config.videoGenTimeoutMs,
+    aceClient,
   };
 }
