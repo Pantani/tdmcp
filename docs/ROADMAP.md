@@ -21,9 +21,9 @@ the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
 break — the `component_changelog_trail` `entry` datetime now requires seconds (from the
 Zod 4.4→4.6 bump) — which resets the API-stability baseline to v0.14.0. Every
 live-evidence boundary below still applies: publishing a release does not upgrade an
-UNVERIFIED item. **v0.14.1 is prepared** on top of it (AI image, video and music
+UNVERIFIED item. **v0.15.0 is prepared** on top of it (AI image, video and music
 generation, all off by default); its tag, npm publish and GitHub Release follow the
-release PR, and install one-liners that name `v0.14.1` resolve only once that tag
+release PR, and install one-liners that name `v0.15.0` resolve only once that tag
 exists. The CHANGELOG blocks
 list every entry; the
 always-current tool list is the
@@ -68,7 +68,7 @@ The project has grown through five arcs:
 
 ## ✅ Current Release Line
 
-### v0.14.1 — AI image, video and music generation (opt-in)
+### v0.15.0 — AI image, video and music generation (opt-in)
 
 Prepared, CHANGELOG entry dated 2026-12-15; the tag, npm publish and GitHub Release
 follow the release PR. It has **no breaking tool-API change** against v0.14.0.
@@ -1034,7 +1034,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.14.x release line** on top of it), the
+With the v0.8 line published (and the **v0.14.0 release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1141,7 +1141,7 @@ path is the one validatable without a local GPU.
 - ✅ `create_llm_chain` (dotsimulate LOPs).
 - ✅ `create_ai_mirror` combo recipe (depends on the bridge above + FM-01).
 
-### Milestone 4b — ACE-Step music-generation bridge · 🧪 Built offline (v0.14.1) {#milestone-4b-ace-step}
+### Milestone 4b — ACE-Step music-generation bridge · 🧪 Built offline (v0.15.0) {#milestone-4b-ace-step}
 
 A generative-AI bridge in the Milestone 4 mold: a client for the REST server of
 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT, text/tags/lyrics →
@@ -1282,7 +1282,7 @@ properly:
 
 ## v1.0.0 — Consolidation {#v100-consolidation}
 
-With the feature surface at **514 tools** in v0.14.1 (the generated Tools-reference
+With the feature surface at **514 tools** in v0.15.0 (the generated Tools-reference
 total, and what the built server lists with default config), the road to 1.0 is
 a set of **measurable consolidation gates**, not a new feature wave. Configuration
 changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 499,
@@ -1309,8 +1309,8 @@ The contract for a "tdmcp tool" is the `ToolContext` shape
   `add_custom_parameters` and `plan_visual`, and v0.14.0 carries a further
   acknowledged break — the `component_changelog_trail` `entry` datetime now requires
   seconds (from the Zod 4.4→4.6 bump) — so **v0.14.0 is the new baseline**. This item
-  closes when the next tagged minor has no breaking change against v0.14.0 (v0.14.1 has
-  none, but it is a patch, so it does not complete the cycle); see
+  closes when the next tagged minor has no breaking change against v0.14.0. v0.15.0 is
+  prepared as that minor and has none, so it closes once `v0.15.0` is tagged; see
   [when the clock starts](/reference/API_STABILITY#when-the-clock-starts). It is
   the only open G1 item.
 

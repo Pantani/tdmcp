@@ -192,9 +192,9 @@ breaking change against the baseline. A breaking change in any tag, patches
 included, makes that tag the new baseline.
 
 **The current baseline is v0.14.0**, so G1's first part closes when the next tagged
-minor has no breaking change against it. v0.14.1 adds tools and optional `ToolContext`
-fields only, so it does not reset the clock; as a patch, it does not complete the cycle
-either.
+minor has no breaking change against it. v0.15.0 is prepared as that minor: it only
+adds tools and optional `ToolContext` fields, so the cycle completes once `v0.15.0` is
+tagged.
 
 v0.13.2 first reset the clock. It was a patch release, yet it tightened existing fields
 without a major bump, contrary to the guarantee above:
