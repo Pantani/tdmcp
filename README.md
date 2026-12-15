@@ -149,7 +149,7 @@ the [prompt cookbook](https://pantani.github.io/tdmcp/guide/prompt-cookbook).
 
 ## What you can do
 
-**509 tools** across three layers, plus foundation primitives, CLI automation,
+**514 tools** across three layers, plus foundation primitives, CLI automation,
 library/packaging, AI session memory and
 Obsidian vault integrations — from one-line artist generators
 (`create_feedback_network`, `create_audio_reactive`, `create_particle_system`,

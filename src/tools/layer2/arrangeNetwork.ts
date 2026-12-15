@@ -6,7 +6,7 @@ import {
   canonicalizeExplicitPlacement,
   explicitPositionsSchema,
 } from "../explicitPlacement.js";
-import { computeLayoutByParent, layoutScript } from "../layout.js";
+import { applyPositions, computeLayoutByParent } from "../layout.js";
 import { guardTd, jsonResult, jsonStructuredResult } from "../result.js";
 import type { ToolContext, ToolRegistrar } from "../types.js";
 
@@ -182,7 +182,7 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
       const edges = topology.connections.map((c) => ({ from: c.source_path, to: c.target_path }));
       const positions = computeLayoutByParent(nodes, edges);
       if (nodes.length > 0) {
-        await ctx.client.executePythonScript(layoutScript(positions, input.include_docked), false);
+        await applyPositions(ctx.client, positions, input.include_docked);
       }
       return { mode: "legacy" as const, arranged: Object.keys(positions).length };
     },

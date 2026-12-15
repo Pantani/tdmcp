@@ -965,6 +965,11 @@ they're considered solid.
   and prompt assembly are unit-tested; output quality is gated on a stable
   multimodal endpoint — see *Out of scope* below. The Wave 13-14 exact-model vision
   evidence covers `enhance_build.visualCritique` only, not these two tools.
+- **AI media lane, not yet released or live-tested**: `create_ai_texture`,
+  `create_ai_backdrop`, `create_ai_video`, `create_ai_video_backdrop` and
+  `evolve_parameters`. Offline-tested only; the fal and ComfyUI contracts, Movie File
+  In playback and the `evolve_parameters` cook and scoring loop still need a run against
+  a live provider and TouchDesigner.
 - **Live rollback pending**: `repair_network` has an offline regression test for
   the rollback result contract (a mocked bridge reports `rolled_back` and reverted
   steps when errors don't improve). The snapshot/restore Python itself still needs
@@ -1028,31 +1033,22 @@ dry-run MVP shipped in v0.10.0; the live backends still need future code changes
 and **nothing in it is a live hardware claim**. The exhaustive, item-by-item backlog lives in the
 [planning archive](#full-backlog).
 
-### In flight — on branches, not yet on `main` {#in-flight}
+### On `main`, not yet released {#in-flight}
 
-Two feature branches are open as draft pull requests. They are **not in any
-tagged release and not on `main`** — their tools do not exist in the installed
-package yet, and every flag below defaults **off**. Listed here so the roadmap
-tracks what is coming next, distinct from what has shipped.
+These landed on `main` under `[Unreleased]`. They are **not in any tagged release**,
+so the installed package does not have them yet. The hosted/local generation
+providers default **off**. Both lanes are built and tested offline only, with no
+live validation.
 
-- ⬜ **AI music generation (ACE-Step 1.5)** —
-  [PR #141](https://github.com/Pantani/tdmcp/pull/141). Adds the music **tools** —
-  `generate_music` (Layer 3), `generate_music_reactive` (Layer 1),
-  `submit_music_job` / `get_music_job` (Layer 3). `TDMCP_ACE_ENABLED` (default
-  `false`) gates whether these tools work: with the flag off the MCP tools do not
-  register, and the matching `music …` CLI verbs stay listed but return a friendly
-  "enable it" error. The `song_to_show` **prompt** and the EN+PT guide pages are
-  always present — prompts and docs are not flag-gated — but the prompt drives the
-  gated tools, so it is only actionable once the flag is on. Offline gates green;
-  no live probe yet. Self-tagged Milestone 4b. 🧪 built-offline.
-- ⬜ **AI video lane (NEvo-inspired)** —
-  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_video`
-  (Layer 2) and `create_ai_video_backdrop` (Layer 1) via
+- 🧪 **AI music generation (ACE-Step 1.5)** —
+  [PR #141](https://github.com/Pantani/tdmcp/pull/141). See Milestone 4b below.
+- 🧪 **AI image and video lanes (NEvo-inspired)** —
+  [PR #140](https://github.com/Pantani/tdmcp/pull/140). Adds `create_ai_texture` and
+  `create_ai_video` (Layer 2), `create_ai_backdrop` and `create_ai_video_backdrop`
+  (Layer 1), via `TDMCP_IMAGE_GEN_PROVIDER` (hosted fal) and
   `TDMCP_VIDEO_GEN_PROVIDER` (local ComfyUI/LTX or hosted fal), plus an
-  experimental offline `evolve_parameters`. Typecheck, build, Biome and the unit
-  suite pass, but the offline `Bridge Exec OFF Smoke` check currently **fails** on
-  CI (head `0ab9ed21`), so this branch is not green yet; UNVERIFIED live (needs
-  TouchDesigner + a GPU).
+  experimental offline `evolve_parameters`. The default paths no longer need bridge
+  exec. UNVERIFIED live (needs TouchDesigner, plus a fal key or a local GPU).
 
 ### Creative RAG follow-ups (post-#76) {#planned-creative-rag}
 
@@ -1387,8 +1383,9 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   (`tests/smoke/bridgeExecOff.test.ts`) runs every Layer-1/Layer-2 tool's default
   path against a mocked bridge that refuses what `TDMCP_BRIDGE_ALLOW_EXEC=0` refuses,
   and holds the result to `tests/smoke/bridgeExecOff.baseline.json`, which may only
-  shrink. Of 363 tools: 17 clean, 6 placement-only, 46 degraded (return success with
-  real work refused), 290 blocked, 4 unverified. Offline only: nothing cooks and
+  shrink. Of 368 tools: 42 clean, 0 placement-only, 35 degraded (return success with
+  real work refused), 287 blocked, 4 unverified. Control panels and node placement now
+  have their own routes (`POST /api/nodes/{path}/control_panel`, `POST /api/layout`). Offline only: nothing cooks and
   optional branches don't run, so this is a request-level result, not live proof.
 - 🧪 **The Perform-mode preview guard no longer depends on exec.** It reads the stored
   flag from `GET /api/system?include=storedPerformMode`, falling back to exec only on

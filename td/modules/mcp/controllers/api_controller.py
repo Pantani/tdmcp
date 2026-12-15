@@ -24,12 +24,14 @@ from mcp.services import (
     batch_service,
     code_search_service,
     connect_service,
+    control_panel_service,
     custom_params_service,
     duplicate_service,
     editor_insert_service,
     editor_service,
     editor_context_service,
     interaction_service,
+    layout_service,
     log_service,
     metadata_service,
     optypes_service,
@@ -890,6 +892,10 @@ def _deny_generic_node_code(type_name, parameters, action):
         )
 
 
+def _deny_control_panel_target(type_name, parameter_name):
+    _deny_generic_node_code(type_name, {parameter_name: None}, "control binding")
+
+
 def _node_type_for_policy(path):
     node = api_service.get_node(path)
     if not isinstance(node, dict) or not isinstance(node.get("type"), str):
@@ -1042,6 +1048,12 @@ def _route_post_root_controls(rest, body):
         return connect_service.disconnect(
             body["to_path"], body.get("from_path"), body.get("to_input")
         )
+    if rest == ["layout"]:
+        # Node placement (nodeX/nodeY) — survives ALLOW_EXEC=0.
+        _require(body, "positions")
+        return layout_service.apply_layout(
+            body["positions"], _as_bool(body.get("include_docked", True), "include_docked")
+        )
     if rest == ["transport"]:
         # First-class timeline transport — survives ALLOW_EXEC=0, mirrors
         # control_timeline_transport's verb set. Validation errors raise ValueError
@@ -1187,6 +1199,16 @@ def _route_node_post_special(rest, body):
             _node_path(rest[1:-1]),
             body["file"],
             _as_bool(body.get("create_folders", True), "create_folders"),
+        )
+    if rest[-1] == "control_panel":
+        # NO exec gate: the bridge writes the binding expressions itself. The guard
+        # applies the generic update policy to each bind target instead.
+        _require(body, "controls")
+        return control_panel_service.build_control_panel(
+            _node_path(rest[1:-1]),
+            body.get("page", "Controls"),
+            body["controls"],
+            target_guard=_deny_control_panel_target,
         )
     return None
 

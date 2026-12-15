@@ -5,17 +5,11 @@ import { capturePreview } from "../../feedback/previewCapture.js";
 import type { Recipe, RecipeGlslUniform } from "../../recipes/schema.js";
 import { friendlyTdError, isMissingEndpoint } from "../../td-client/types.js";
 import { allowsCallerCode, recipeCodeBearingSources } from "../codeBearing.js";
-import {
-  computeLayoutByParent,
-  type LayoutEdge,
-  layoutScript,
-  placeInGridScript,
-} from "../layout.js";
-import { parsePythonReport } from "../pythonReport.js";
+import { applyPositions, computeLayoutByParent, type LayoutEdge, placeInGrid } from "../layout.js";
 import { errorResult } from "../result.js";
 import type { ToolContext } from "../types.js";
 import { connectNodesViaBridge } from "./connectHelper.js";
-import { buildPanelScript, type ControlSpec } from "./createControlPanel.js";
+import { applyControlPanel, type ControlSpec } from "./createControlPanel.js";
 
 const q = (value: string): string => JSON.stringify(value);
 
@@ -223,7 +217,7 @@ export class NetworkBuilder {
     );
     if (Object.keys(positions).length === 0) return;
     try {
-      await this.ctx.client.executePythonScript(layoutScript(positions), false);
+      await applyPositions(this.ctx.client, positions);
     } catch (err) {
       this.warnings.push(`Auto-layout skipped: ${friendlyTdError(err)}`);
     }
@@ -245,7 +239,7 @@ export async function createSystemContainer(
   // generations read as a grid instead of overlapping at the origin. Cosmetic only —
   // a failure here must never abort the build.
   try {
-    await ctx.client.executePythonScript(placeInGridScript(parentPath, container.path), false);
+    await placeInGrid(ctx.client, parentPath, container.path);
   } catch (err) {
     ctx.logger.debug("container placement skipped", { err: String(err) });
   }
@@ -449,7 +443,7 @@ interface ExposeControlsResult {
 
 /**
  * Appends a control panel (custom parameters bound to node parameters) to the system
- * container, reusing the same Python pass as the create_control_panel tool. Fail-forward:
+ * container, through the same path as the create_control_panel tool. Fail-forward:
  * any error is returned as a warning rather than thrown.
  */
 async function exposeControls(
@@ -458,9 +452,7 @@ async function exposeControls(
   controls: ControlSpec[],
 ): Promise<ExposeControlsResult> {
   try {
-    const script = buildPanelScript({ comp: compPath, page: "Controls", controls });
-    const exec = await ctx.client.executePythonScript(script, true);
-    return parsePythonReport<ExposeControlsResult>(exec.stdout);
+    return await applyControlPanel(ctx, compPath, "Controls", controls);
   } catch (err) {
     return { created: [], bound: [], warnings: [`Control panel skipped: ${friendlyTdError(err)}`] };
   }

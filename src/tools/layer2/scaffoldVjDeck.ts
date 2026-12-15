@@ -83,6 +83,12 @@ function parseFence<T>(result: CallToolResult): T | undefined {
   }
 }
 
+/** First line of a failed sub-build, so the warning says why (e.g. an exec-off refusal). */
+function failureReason(result: CallToolResult): string {
+  const text = result.content?.find((c) => c.type === "text") as { text?: string } | undefined;
+  return text?.text?.split("\n")[0] || "no reason reported";
+}
+
 interface DecksReport {
   container?: string;
   crossfader?: string;
@@ -124,7 +130,9 @@ async function buildFaderSurface(
     cue_buttons: [],
   });
   if (surfaceResult.isError) {
-    warnings.push("Fader surface build failed; deck + MIDI still wired.");
+    warnings.push(
+      `Fader surface build failed; deck + MIDI still wired. ${failureReason(surfaceResult)}`,
+    );
     return undefined;
   }
   return parseFence<{ surface?: string }>(surfaceResult)?.surface;
@@ -155,7 +163,7 @@ async function buildMidiMap(
     universe: 1,
   });
   if (ioResult.isError) {
-    warnings.push("MIDI-in build failed; deck + faders still wired.");
+    warnings.push(`MIDI-in build failed; deck + faders still wired. ${failureReason(ioResult)}`);
     return { midiPath: undefined, midiBindings: 0 };
   }
   const io = parseFence<{ node?: string; bound?: unknown[] }>(ioResult);
