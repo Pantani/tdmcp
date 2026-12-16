@@ -11,7 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it } from "vitest";
-import { componentChangelogTrailImpl } from "../../src/tools/library/componentChangelogTrail.js";
+import {
+  componentChangelogTrailImpl,
+  componentChangelogTrailSchema,
+} from "../../src/tools/library/componentChangelogTrail.js";
 import type { ToolContext } from "../../src/tools/types.js";
 import { silentLogger } from "../../src/utils/logger.js";
 import { Vault } from "../../src/vault/index.js";
@@ -193,6 +196,43 @@ describe("componentChangelogTrail", () => {
     });
   });
 
+  it("export orders mixed-precision timestamps by instant and keeps their text", async () => {
+    await withVault(async (vault, dir) => {
+      mkdirSync(join(dir, "Components"), { recursive: true });
+      const timestamps = [
+        "2026-01-01T10:00:30.000Z",
+        "2026-01-01T10:00Z",
+        "2026-01-01T10:01Z",
+        "2026-01-01T10:00:05Z",
+      ];
+      for (const ts of timestamps) {
+        await componentChangelogTrailImpl(ctxWith(vault), {
+          componentPath: COMP_REL,
+          action: "append",
+          entry: { ts, note: "n", changedParams: [] },
+          includeSha: false,
+          exportNoteName: undefined,
+        });
+      }
+
+      const result = await componentChangelogTrailImpl(ctxWith(vault), {
+        componentPath: COMP_REL,
+        action: "export",
+        includeSha: false,
+        exportNoteName: undefined,
+      });
+      expect(result.isError).toBeFalsy();
+
+      const markdown = readFileSync(join(dir, `${COMP_REL}.CHANGELOG.md`), "utf8");
+      expect([...markdown.matchAll(/^- \*\*(.+?)\*\*/gm)].map((m) => m[1])).toEqual([
+        "2026-01-01T10:01Z",
+        "2026-01-01T10:00:30.000Z",
+        "2026-01-01T10:00:05Z",
+        "2026-01-01T10:00Z",
+      ]);
+    });
+  });
+
   it("read returns empty entries when trail file does not exist", async () => {
     await withVault(async (vault) => {
       const result = await componentChangelogTrailImpl(ctxWith(vault), {
@@ -299,5 +339,33 @@ describe("componentChangelogTrail", () => {
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("TDMCP_VAULT_PATH");
+  });
+});
+
+describe("component_changelog_trail entry.ts", () => {
+  const accepts = (ts: string) =>
+    componentChangelogTrailSchema.safeParse({ componentPath: "A.tox", entry: { ts, note: "n" } })
+      .success;
+
+  it.each([
+    "2026-01-01T10:00Z",
+    "2026-01-01T10:00:00Z",
+    "2026-01-01T10:00:00.123Z",
+    "2024-02-29T23:59Z",
+  ])("accepts %s", (ts) => {
+    expect(accepts(ts)).toBe(true);
+  });
+
+  it.each([
+    "2026-01-01",
+    "2026-01-01T10Z",
+    "2026-01-01T10:00",
+    "2026-01-01T10:00+01:00",
+    "2026-13-01T10:00Z",
+    "2025-02-29T10:00Z",
+    "2026-01-01T24:00Z",
+    "not a timestamp",
+  ])("rejects %s", (ts) => {
+    expect(accepts(ts)).toBe(false);
   });
 });

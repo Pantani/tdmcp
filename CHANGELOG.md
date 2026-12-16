@@ -20,6 +20,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The docs no longer say that a bridge token enables arbitrary code execution.** It
   stays off until `TDMCP_BRIDGE_ALLOW_EXEC=1` is set in TouchDesigner.
+- **`component_changelog_trail` accepts timestamps without seconds again.** `entry.ts`
+  values such as `2026-01-01T10:00Z` worked in v0.13.2 and were rejected since v0.14.0,
+  after the Zod 4.6 bump. The accepted form is now pinned in the tool.
 
 ### Security
 
