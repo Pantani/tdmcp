@@ -417,7 +417,13 @@ class InstallPackageHelperTests(unittest.TestCase):
             self.assertEqual(os.environ.get("TDMCP_BRIDGE_TOKEN"), "s3cret")
             self.assertEqual(os.environ.get("TDMCP_BRIDGE_ALLOW_EXEC"), "0")
 
+            # A blank Token must not silently remove an existing bearer token.
             owner.par.Token.val = " "
+            namespace["_configure_security"](owner)
+            self.assertEqual(os.environ.get("TDMCP_BRIDGE_TOKEN"), "s3cret")
+            self.assertEqual(os.environ.get("TDMCP_BRIDGE_ALLOW_EXEC"), "0")
+
+            os.environ.pop("TDMCP_BRIDGE_TOKEN", None)
             namespace["_configure_security"](owner)
             self.assertIsNone(os.environ.get("TDMCP_BRIDGE_TOKEN"))
             self.assertEqual(os.environ.get("TDMCP_BRIDGE_ALLOW_EXEC"), "0")
