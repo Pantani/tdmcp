@@ -109,7 +109,7 @@ The package exposes these controls:
 | `Status` | Print/update the last status. |
 | `Bridgeport`, `Parentpath`, `Container`, `Modulesdir` | Runtime bridge settings. |
 | `Repozip`, `Bootstrapdest` | Self-bootstrap source and local module cache destination. |
-| `Token`, `Allowexec`, `Laststatus` | Current-process security/readout fields. |
+| `Token`, `Allowexec`, `Laststatus` | Current-process security/readout fields. A blank `Token` keeps a `TDMCP_BRIDGE_TOKEN` that is already set; to remove one, unset it in the environment and restart TouchDesigner. |
 
 #### Runtime bridge .tox (advanced)
 

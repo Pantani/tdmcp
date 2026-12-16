@@ -11,6 +11,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability
   cycle is marked complete, since v0.15.0 has no breaking change against v0.14.0.
 
+### Security
+
+- **Installing the bridge package no longer removes an existing bridge token.** Clicking
+  **Install** or **Reinstall** with an empty **Token** used to clear `TDMCP_BRIDGE_TOKEN`,
+  which left the bridge accepting unauthenticated requests. It now keeps the token. To
+  remove one, unset it in TouchDesigner's environment and restart.
+
 ## [0.15.0] - 2026-12-15
 
 AI image, video and music generation, all off by default, plus control panels and
