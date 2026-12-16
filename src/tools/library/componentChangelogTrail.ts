@@ -135,8 +135,16 @@ function exportNoteRelPath(componentPath: string, exportNoteName?: string): stri
   return `${componentPath}.CHANGELOG.md`;
 }
 
+/**
+ * Newest first, by instant: as text, `10:00Z` would sort after `10:00:30Z`. Falls back
+ * to text for ties and for hand-edited trail lines whose timestamp does not parse.
+ */
+function newestFirst(a: TrailEntry, b: TrailEntry): number {
+  return Date.parse(b.ts) - Date.parse(a.ts) || b.ts.localeCompare(a.ts);
+}
+
 function renderMarkdown(componentPath: string, entries: TrailEntry[]): string {
-  const sorted = [...entries].sort((a, b) => b.ts.localeCompare(a.ts));
+  const sorted = [...entries].sort(newestFirst);
   const lines: string[] = [];
   for (const e of sorted) {
     lines.push(`- **${e.ts}** — @${e.author} — ${e.note}`);

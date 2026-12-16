@@ -196,6 +196,43 @@ describe("componentChangelogTrail", () => {
     });
   });
 
+  it("export orders mixed-precision timestamps by instant and keeps their text", async () => {
+    await withVault(async (vault, dir) => {
+      mkdirSync(join(dir, "Components"), { recursive: true });
+      const timestamps = [
+        "2026-01-01T10:00:30.000Z",
+        "2026-01-01T10:00Z",
+        "2026-01-01T10:01Z",
+        "2026-01-01T10:00:05Z",
+      ];
+      for (const ts of timestamps) {
+        await componentChangelogTrailImpl(ctxWith(vault), {
+          componentPath: COMP_REL,
+          action: "append",
+          entry: { ts, note: "n", changedParams: [] },
+          includeSha: false,
+          exportNoteName: undefined,
+        });
+      }
+
+      const result = await componentChangelogTrailImpl(ctxWith(vault), {
+        componentPath: COMP_REL,
+        action: "export",
+        includeSha: false,
+        exportNoteName: undefined,
+      });
+      expect(result.isError).toBeFalsy();
+
+      const markdown = readFileSync(join(dir, `${COMP_REL}.CHANGELOG.md`), "utf8");
+      expect([...markdown.matchAll(/^- \*\*(.+?)\*\*/gm)].map((m) => m[1])).toEqual([
+        "2026-01-01T10:01Z",
+        "2026-01-01T10:00:30.000Z",
+        "2026-01-01T10:00:05Z",
+        "2026-01-01T10:00Z",
+      ]);
+    });
+  });
+
   it("read returns empty entries when trail file does not exist", async () => {
     await withVault(async (vault) => {
       const result = await componentChangelogTrailImpl(ctxWith(vault), {
