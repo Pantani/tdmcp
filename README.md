@@ -185,10 +185,17 @@ Full guide: [docs/CREATIVE_RAG.md](docs/CREATIVE_RAG.md).
 
 ## Security
 
-The bridge runs inside your TouchDesigner process and listens on port `9980`. By default
-it refuses requests from other machines and keeps the arbitrary-Python endpoints closed.
-Setting `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner opens them, so do that only on a
-machine you trust. If you expose the bridge to a network, set `TDMCP_BRIDGE_TOKEN` too.
+The bridge runs inside your TouchDesigner process and listens on port `9980` on all
+interfaces, so run it only on a trusted network.
+
+- **Other machines:** refused unless you set `TDMCP_BRIDGE_ALLOW_LAN=1` in TouchDesigner.
+  Some TouchDesigner builds don't report the caller's address, and there this check
+  doesn't apply.
+- **Arbitrary Python:** those endpoints stay closed unless you set
+  `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner.
+- **Authentication:** set the same `TDMCP_BRIDGE_TOKEN` on the server and in TouchDesigner
+  to reject requests without it.
+
 Details:
 [Security](https://pantani.github.io/tdmcp/reference/architecture#security).
 

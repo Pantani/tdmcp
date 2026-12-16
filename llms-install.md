@@ -115,7 +115,10 @@ success.
 - Full step-by-step runbook with troubleshooting:
   [`tdmcp-install-prompt.md`](tdmcp-install-prompt.md). Docs:
   <https://pantani.github.io/tdmcp/>.
-- **Security:** the bridge listens on port `9980`. By default it refuses requests from
-  other machines and keeps the arbitrary-Python endpoints closed;
-  `TDMCP_BRIDGE_ALLOW_EXEC=1` in TD's environment opens them. On an untrusted network,
-  set the same `TDMCP_BRIDGE_TOKEN` in both the server's and TD's environment.
+- **Security:** the bridge listens on port `9980` on all interfaces, so run it only on a
+  trusted network. It refuses requests from other machines unless
+  `TDMCP_BRIDGE_ALLOW_LAN=1` is set in TD's environment, but some TouchDesigner builds
+  don't report the caller's address, and there this check doesn't apply. The
+  arbitrary-Python endpoints stay closed unless `TDMCP_BRIDGE_ALLOW_EXEC=1` is set in TD's
+  environment. To require authentication, set the same `TDMCP_BRIDGE_TOKEN` in both the
+  server's and TD's environment.

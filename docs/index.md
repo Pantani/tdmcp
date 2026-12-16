@@ -33,7 +33,7 @@ features:
   - title: 514 tools, three layers
     details: From one-line artist generators down to atomic node CRUD, library packaging, AI session memory, vault workflows and Python escape hatches — see the full, always-current Tools reference.
   - title: AI images, video and music
-    details: Turn a prompt into a backdrop or a soundtrack and play it live, through fal.ai or models on your own machine. Off by default.
+    details: Turn a prompt into a backdrop or a soundtrack and play it live. Images use fal.ai, video uses fal.ai or your own ComfyUI, and music uses a local ACE-Step server. Off by default.
     link: /guide/ai-media
     linkText: Set up AI media
   - title: Creative RAG (experimental)

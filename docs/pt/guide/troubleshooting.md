@@ -77,12 +77,10 @@ A IA consegue medir os tempos de cook e otimizar as partes mais pesadas.
 
 ## "Video generation needs a provider"
 
-Imagens, vídeo e música com IA ficam desligados até você configurar. Escolha um provedor
-em [Imagens e vídeo com IA](/pt/guide/ai-media) ou ative o
-[ACE-Step](/pt/guide/ace-step) e reinicie o cliente de IA.
-
-Se você já definiu um provedor e o erro continua, falta a outra configuração obrigatória:
-`TDMCP_FAL_KEY` para `fal` ou `TDMCP_COMFYUI_VIDEO_WORKFLOW` para `comfyui`.
+O vídeo com IA fica desligado até você configurar. Defina `TDMCP_VIDEO_GEN_PROVIDER` como
+`fal` ou `comfyui`, adicione a configuração obrigatória do provedor (`TDMCP_FAL_KEY` para
+`fal` ou `TDMCP_COMFYUI_VIDEO_WORKFLOW` para `comfyui`) e reinicie o cliente de IA. Veja
+[Imagens e vídeo com IA](/pt/guide/ai-media).
 
 ## TDAbleton Mapper não mexe no Ableton
 

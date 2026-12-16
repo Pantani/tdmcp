@@ -45,8 +45,8 @@ tdmcp connects to anything else only when **you use a feature that needs it**:
 
 - **AI images and video.** Off by default. With the `fal` provider, tdmcp sends
   [fal.ai](https://fal.ai) your prompt, the generation settings, your API key and, if you
-  give one, the starting image. With the `comfyui` provider, the same content goes to the
-  ComfyUI server you configure, which is on your own machine by default.
+  give one, the starting image. With the `comfyui` provider, your prompt, the
+  generation settings and any starting image go to the ComfyUI server you configure, which is on your own machine by default.
 - **AI music.** Off by default. Prompts and lyrics go to the ACE-Step server you
   configure, which is on your own machine by default.
 - **Built-in AI copilot.** It sends your messages to the language-model endpoint set in
@@ -92,7 +92,8 @@ covered by that service's own privacy policy. See [Network activity](#network-ac
 ## Security
 
 The TouchDesigner bridge executes Python inside your own TouchDesigner process and
-listens on `127.0.0.1:9980`. You stay in control of access:
+listens on port `9980` on all network interfaces, so run it only on a trusted network. You
+stay in control of access:
 
 - keep arbitrary code-execution endpoints closed by default unless you explicitly
   set `TDMCP_BRIDGE_ALLOW_EXEC=1` inside TouchDesigner, and

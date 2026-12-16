@@ -227,7 +227,9 @@ transporte:
 - **`create_automation_lane`** — Grava uma varredura de parâmetro ao vivo num buffer
   circular por N compassos, depois a repete num clock de fase de compasso.
 - **`evolve_parameters`** *(experimental)* — Testa várias combinações de parâmetros de uma
-  receita e reconstrói a que pontua mais alto em brilho, movimento ou energia de áudio.
+  receita e reconstrói a melhor que encontrar em brilho, movimento ou energia de áudio.
+  Pontuar por movimento ou energia de áudio exige `TDMCP_BRIDGE_ALLOW_EXEC=1` no
+  TouchDesigner.
   Recorra a ele enquanto cria um look: uma execução leva minutos e não serve para um set
   ao vivo. Veja o [exemplo no cookbook](/pt/guide/prompt-cookbook#evoluir-um-look).
 - **`create_chop_recorder`** — Captura um CHOP fonte ao longo de uma janela e toca a

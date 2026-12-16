@@ -77,6 +77,18 @@ Desktop extension has no fields for them, so put them in
 }
 ```
 
+For fal.ai, use this instead, with only the provider lines you need:
+
+```json
+{
+  "falKey": "your-key",
+  "imageGenProvider": "fal",
+  "videoGenProvider": "fal"
+}
+```
+
+This file then holds your API key, so keep it private.
+
 Every setting is listed in [Environment variables](/reference/environment#ai-media-generation).
 
 ## Try it

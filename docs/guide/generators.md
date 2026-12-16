@@ -213,8 +213,8 @@ These build engines and lanes rather than visuals — see
 - **`create_automation_lane`** — Records a live parameter sweep into a ring buffer
   over N bars, then loops it back on a bar-phase clock.
 - **`evolve_parameters`** *(experimental)* — Tries many parameter combinations of a
-  recipe and rebuilds the one that scores highest for brightness, motion or audio
-  energy. Reach for it while designing a look: a run takes minutes and isn't meant for
+  recipe and rebuilds the best one it finds for brightness, motion or audio energy.
+  Scoring by motion or audio energy needs `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner. Reach for it while designing a look: a run takes minutes and isn't meant for
   a live set. See the [cookbook example](/guide/prompt-cookbook#evolve-a-look).
 - **`create_chop_recorder`** — Captures a source CHOP over a window and plays the
   take back (persisted across reloads), ready for `bind_to_channel`.

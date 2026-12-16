@@ -47,8 +47,9 @@ disso**:
 
 - **Imagens e vídeo com IA.** Desligado por padrão. Com o provedor `fal`, o tdmcp envia ao
   [fal.ai](https://fal.ai) o seu prompt, as configurações da geração, a sua chave de API e,
-  se houver, a imagem inicial. Com o provedor `comfyui`, o mesmo conteúdo vai para o
-  servidor ComfyUI que você configurar, que por padrão fica na sua própria máquina.
+  se houver, a imagem inicial. Com o provedor `comfyui`, o seu prompt, as
+  configurações da geração e a imagem inicial, se houver, vão para o servidor ComfyUI que
+  você configurar, que por padrão fica na sua própria máquina.
 - **Música com IA.** Desligado por padrão. Prompts e letras vão para o servidor ACE-Step
   que você configurar, que por padrão fica na sua própria máquina.
 - **Copiloto de IA embutido.** Ele envia suas mensagens ao endpoint de modelo de linguagem
@@ -100,7 +101,8 @@ isso segue a política de privacidade do próprio serviço. Veja
 ## Segurança
 
 A ponte do TouchDesigner executa Python dentro do seu próprio processo do
-TouchDesigner e escuta em `127.0.0.1:9980`. Você continua no controle do acesso:
+TouchDesigner e escuta na porta `9980` em todas as interfaces de rede, então rode-a só em
+uma rede confiável. Você continua no controle do acesso:
 
 - mantenha os endpoints de execução de código arbitrário fechados por padrão,
   exceto quando você definir explicitamente `TDMCP_BRIDGE_ALLOW_EXEC=1` dentro do

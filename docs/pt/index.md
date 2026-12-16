@@ -33,7 +33,7 @@ features:
   - title: 514 ferramentas, três camadas
     details: Dos geradores de uma linha até o CRUD atômico de nós, pacotes de biblioteca, memória de sessão da IA, fluxos de vault e escapes em Python — veja a referência de ferramentas, sempre atualizada (em inglês).
   - title: Imagens, vídeo e música com IA
-    details: Transforme um prompt em um fundo ou uma trilha e toque ao vivo, pelo fal.ai ou com modelos na sua própria máquina. Desligado por padrão.
+    details: Transforme um prompt em um fundo ou uma trilha e toque ao vivo. Imagens usam o fal.ai, vídeos usam o fal.ai ou o seu ComfyUI, e música usa um servidor ACE-Step local. Desligado por padrão.
     link: /pt/guide/ai-media
     linkText: Configurar mídia com IA
   - title: Creative RAG (experimental)

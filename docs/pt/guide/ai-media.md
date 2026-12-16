@@ -79,6 +79,18 @@ um clique do Claude Desktop não tem campos para elas, então coloque-as em
 }
 ```
 
+Para o fal.ai, use este conteúdo, só com as linhas dos provedores de que você precisa:
+
+```json
+{
+  "falKey": "sua-chave",
+  "imageGenProvider": "fal",
+  "videoGenProvider": "fal"
+}
+```
+
+Esse arquivo passa a guardar sua chave de API, então mantenha-o privado.
+
 A lista completa está em [Variáveis de ambiente](/pt/reference/environment#geracao-de-midia-com-ia).
 
 ## Experimente

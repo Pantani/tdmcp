@@ -92,12 +92,10 @@ The AI can measure cook times and optimize the heaviest parts.
 
 ## "Video generation needs a provider"
 
-AI images, video and music are off until you set them up. Choose a provider in
-[AI images & video](/guide/ai-media) or enable [ACE-Step](/guide/ace-step), then restart
-your AI client.
-
-If you already set a provider and still see this, its other required setting is missing:
-`TDMCP_FAL_KEY` for `fal`, or `TDMCP_COMFYUI_VIDEO_WORKFLOW` for `comfyui`.
+AI video is off until you set it up. Set `TDMCP_VIDEO_GEN_PROVIDER` to `fal` or `comfyui`,
+add that provider's required setting (`TDMCP_FAL_KEY` for `fal`, or
+`TDMCP_COMFYUI_VIDEO_WORKFLOW` for `comfyui`), then restart your AI client. See
+[AI images & video](/guide/ai-media).
 
 ## TDAbleton Mapper is not moving Ableton
 
