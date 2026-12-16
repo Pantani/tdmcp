@@ -1,5 +1,10 @@
 {
-  "acknowledged": [],
+  "acknowledged": [
+    {
+      "id": "tool:component_changelog_trail|.entry.ts|constraint-changed:pattern|d4c9deb9",
+      "reason": "Loosening, not a break: the only difference from the baseline pattern is that seconds are optional, so every value v0.15.0 accepts still passes. The check cannot compare two regexes. Restores what v0.13.2 accepted before the Zod 4.6 bump."
+    }
+  ],
   "history": [
     {
       "id": "tool:component_changelog_trail|.entry.ts|constraint-changed:pattern|89c01ec1",
