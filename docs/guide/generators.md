@@ -124,6 +124,20 @@ Body-pose reactivity lives in its own arc — see
 - **`create_histogram_scope`** — A standalone luminance (and per-channel RGB)
   histogram scope for any TOP, ready for preview or `bind_to_channel`.
 
+## AI-generated media
+
+Off until you choose a provider. Generate ahead, then play live. Setup is in
+[AI images & video](/guide/ai-media) and [Music with ACE-Step](/guide/ace-step).
+
+- **`create_ai_backdrop`** — A still image generated from your prompt, wired with
+  Brightness, Blur and Scale controls. Reach for it when you want a scene no shader
+  will give you. Use `create_ai_texture` for just the image TOP.
+- **`create_ai_video_backdrop`** — A short generated clip with Play, Speed, Brightness,
+  Scale and Blur controls. Reach for it when the backdrop should move. Use
+  `create_ai_video` for just the clip TOP.
+- **`generate_music_reactive`** — Generates a music bed and builds an audio-reactive
+  network over it. Available once ACE-Step is enabled.
+
 ## Text & titles
 
 - **`create_text_overlay`** — Composites styled text over a visual (or on
@@ -198,6 +212,10 @@ These build engines and lanes rather than visuals — see
   target's controls or cycles its stored cues.
 - **`create_automation_lane`** — Records a live parameter sweep into a ring buffer
   over N bars, then loops it back on a bar-phase clock.
+- **`evolve_parameters`** *(experimental)* — Tries many parameter combinations of a
+  recipe and rebuilds the best one it finds for brightness, motion or audio energy.
+  Scoring by motion or audio energy needs `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner. Reach for it while designing a look: a run takes minutes and isn't meant for
+  a live set. See the [cookbook example](/guide/prompt-cookbook#evolve-a-look).
 - **`create_chop_recorder`** — Captures a source CHOP over a window and plays the
   take back (persisted across reloads), ready for `bind_to_channel`.
 - **`compose_cue_list`**, **`create_setlist_runner`**,

@@ -74,15 +74,20 @@ geração; o caminho local com ComfyUI precisa de GPU e do workflow em
 | --- | --- | --- |
 | `TDMCP_IMAGE_GEN_PROVIDER` | `none` | Provedor de imagem: `fal` ou `none`. `replicate` é aceito, mas ainda não foi implementado, então a geração fica desativada. |
 | `TDMCP_IMAGE_GEN_MODEL` | `fal-ai/flux/schnell` | Modelo de imagem usado quando a chamada omite `model`. |
-| `TDMCP_IMAGE_CACHE_DIR` | `.tdmcp/image-gen` | Onde as imagens geradas ficam em cache. Pode ser apagado. |
+| `TDMCP_IMAGE_CACHE_DIR` | `.tdmcp/image-gen` | Onde as imagens geradas ficam em cache. |
 | `TDMCP_VIDEO_GEN_PROVIDER` | `none` | Provedor de vídeo: `comfyui` (local, sem custo por geração), `fal` (hospedado, pago) ou `none`. |
 | `TDMCP_VIDEO_GEN_MODEL` | `ltx-video` | Modelo de vídeo usado quando a chamada omite `model`. No `fal`, um valor diferente de `ltx-video` ou `ltx-2` é usado como slug bruto de modelo do fal. |
-| `TDMCP_VIDEO_CACHE_DIR` | `.tdmcp/video-gen` | Onde os clipes gerados ficam em cache. Pode ser apagado. |
+| `TDMCP_VIDEO_CACHE_DIR` | `.tdmcp/video-gen` | Onde os clipes gerados ficam em cache. |
 | `TDMCP_VIDEO_GEN_TIMEOUT_MS` | `600000` | Limite de tempo de uma geração de vídeo, em milissegundos. |
 | `TDMCP_COMFYUI_URL` | `http://127.0.0.1:8188` | Servidor ComfyUI usado pelo provedor de vídeo `comfyui`. |
 | `TDMCP_COMFYUI_VIDEO_WORKFLOW` | _(não definido)_ | Caminho absoluto de um workflow do ComfyUI exportado com **Save (API Format)**. Obrigatório para `comfyui`. |
 | `TDMCP_FAL_KEY` | _(não definido)_ | Chave de API do fal.ai. Obrigatória para `fal`. Trate como segredo: `doctor` e `config --write-env` a ocultam. |
 | `TDMCP_REPLICATE_KEY` | _(não definido)_ | Reservada para o futuro provedor Replicate. Também é ocultada. |
+
+Apagar uma pasta de cache remove arquivos que projetos salvos ainda usam. Para o passo a
+passo, veja [Imagens e vídeo com IA](/pt/guide/ai-media). A geração de música tem
+variáveis próprias, `TDMCP_ACE_*`, listadas em
+[Música com ACE-Step](/pt/guide/ace-step).
 
 ## Lado do TouchDesigner
 
@@ -92,7 +97,7 @@ rede. Veja [Segurança](/pt/reference/architecture#security).
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `TDMCP_BRIDGE_ALLOW_EXEC` | _(não definido)_ | Opt-in opcional do lado da ponte. Defina como `1`/`true`/`on` no ambiente do TouchDesigner para permitir os endpoints de código arbitrário (`/api/exec`, `method` de nó) quando não houver token da ponte configurado. Deixe sem definir para o padrão mais seguro; os endpoints estruturados continuam funcionando. |
+| `TDMCP_BRIDGE_ALLOW_EXEC` | _(não definido)_ | Opt-in opcional do lado da ponte. Defina como `1`/`true`/`on` no ambiente do TouchDesigner para permitir os endpoints de código arbitrário (`/api/exec`, `method` de nó). O token da ponte sozinho não os habilita. Deixe sem definir para o padrão mais seguro; os endpoints estruturados continuam funcionando. |
 | `TDMCP_BRIDGE_TOKEN` | _(não definido)_ | Token bearer compartilhado; precisa bater com o valor do servidor para autorizar as requisições. |
 | `TDMCP_EDITOR_FOLLOW_ENABLED` | `1` | Defina como `0`/`false`/`off` para suprimir os jobs de follow do Network Editor sem mudar a exposição de tools. A supressão é tipada e não move a UI. |
 | `TDMCP_TOX_PORTABLE_ENABLED` | consciente do build | Sem valor, o export portable só fica habilitado no build live-proven 2025.32820. Defina false para desligar; defina true somente após validar separadamente snapshot e restauração de DAT/external TOX no build atual. |

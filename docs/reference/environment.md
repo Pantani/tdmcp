@@ -119,15 +119,19 @@ generation; the local ComfyUI path needs a GPU and the workflow in
 | --- | --- | --- |
 | `TDMCP_IMAGE_GEN_PROVIDER` | `none` | Image provider: `fal` or `none`. `replicate` is accepted but not implemented yet, so it leaves generation disabled. |
 | `TDMCP_IMAGE_GEN_MODEL` | `fal-ai/flux/schnell` | Default image model when a call omits `model`. |
-| `TDMCP_IMAGE_CACHE_DIR` | `.tdmcp/image-gen` | Where generated images are cached. Safe to clear. |
+| `TDMCP_IMAGE_CACHE_DIR` | `.tdmcp/image-gen` | Where generated images are cached. |
 | `TDMCP_VIDEO_GEN_PROVIDER` | `none` | Video provider: `comfyui` (local, no per-generation cost), `fal` (hosted, paid) or `none`. |
 | `TDMCP_VIDEO_GEN_MODEL` | `ltx-video` | Default video model when a call omits `model`. On `fal`, a value other than `ltx-video` or `ltx-2` is used as a raw fal model slug. |
-| `TDMCP_VIDEO_CACHE_DIR` | `.tdmcp/video-gen` | Where generated clips are cached. Safe to clear. |
+| `TDMCP_VIDEO_CACHE_DIR` | `.tdmcp/video-gen` | Where generated clips are cached. |
 | `TDMCP_VIDEO_GEN_TIMEOUT_MS` | `600000` | Time limit for one video generation, in milliseconds. |
 | `TDMCP_COMFYUI_URL` | `http://127.0.0.1:8188` | ComfyUI server used by the `comfyui` video provider. |
 | `TDMCP_COMFYUI_VIDEO_WORKFLOW` | _(unset)_ | Absolute path to a ComfyUI workflow exported with **Save (API Format)**. Required for `comfyui`. |
 | `TDMCP_FAL_KEY` | _(unset)_ | fal.ai API key. Required for `fal`. Treat it as a secret: `doctor` and `config --write-env` redact it. |
 | `TDMCP_REPLICATE_KEY` | _(unset)_ | Reserved for the future Replicate provider. Also redacted. |
+
+Clearing a cache folder removes the files that saved projects still point at. For setup
+steps, see [AI images & video](/guide/ai-media). Music generation has its own
+`TDMCP_ACE_*` variables, listed in [Music with ACE-Step](/guide/ace-step#configuration).
 
 ## TouchDesigner side
 
@@ -138,7 +142,7 @@ depth — they are enforced bridge-side, even for direct network callers. See
 | Variable | Default | Description |
 | --- | --- | --- |
 | `TDMCP_BRIDGE_ALLOW_LAN` | _(unset)_ | Bridge address scope. The bridge is loopback-only by default and refuses off-host (non-loopback) peers immediately (HTTP `403`), before routing/auth. Set to `1`/`true`/`yes`/`on` in TouchDesigner's environment to allow LAN peers; pair it with `TDMCP_BRIDGE_TOKEN`. |
-| `TDMCP_BRIDGE_ALLOW_EXEC` | _(unset)_ | Optional bridge-side opt-in. Set to `1`/`true`/`on` in TouchDesigner's environment to allow arbitrary-code endpoints (`/api/exec`, node `method`) when no bridge token is configured. Leave unset for the safer default; structured endpoints keep working. |
+| `TDMCP_BRIDGE_ALLOW_EXEC` | _(unset)_ | Optional bridge-side opt-in. Set to `1`/`true`/`on` in TouchDesigner's environment to allow arbitrary-code endpoints (`/api/exec`, node `method`). A bridge token doesn't enable them by itself. Leave unset for the safer default; structured endpoints keep working. |
 | `TDMCP_BRIDGE_TOKEN` | _(unset)_ | Shared bearer token; must match the server's value to authorize requests. |
 | `TDMCP_EDITOR_FOLLOW_ENABLED` | `1` | Set to `0`/`false`/`off` to suppress action-aware Network Editor follow jobs without changing MCP tool exposure. Suppression is typed and does not move the UI. |
 | `TDMCP_TOX_PORTABLE_ENABLED` | build-aware | When unset, portable export is enabled only on the live-proven 2025.32820 build. Set false to disable it; set true only after separately validating the current TD build's DAT/external-TOX snapshot and restoration behavior. |

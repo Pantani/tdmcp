@@ -1596,7 +1596,7 @@ only the remaining open or partial follow-through.
 #### B.1 · Artist controls & creative tools
 
 All Round-2 artist-control rows shipped in v0.7.0 or are tracked in
-[Experimental & needs validation](#experimental--needs-validation), so no open
+[Experimental & needs validation](#🧪-experimental-needs-validation), so no open
 table rows remain here.
 
 #### B.2 · Library, packaging & distribution

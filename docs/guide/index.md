@@ -45,6 +45,12 @@ track — each one is a short, prompt-driven path from nothing to a running visu
 <span class="goal-desc">A self-evolving loop you can leave running.</span>
 </a>
 
+<a class="goal-card" :href="withBase('/guide/ai-media')">
+<span class="goal-emoji">✨</span>
+<span class="goal-title">Generate images & video with AI</span>
+<span class="goal-desc">Turn a prompt into a backdrop you can play live.</span>
+</a>
+
 <a class="goal-card" :href="withBase('/guide/prompt-cookbook')">
 <span class="goal-emoji">📚</span>
 <span class="goal-title">Just give me prompts</span>

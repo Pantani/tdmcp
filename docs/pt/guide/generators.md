@@ -135,6 +135,21 @@ A reatividade de pose-do-corpo vive na própria trilha — veja
 - **`create_histogram_scope`** — Um scope de histograma de luminância (e RGB por
   canal) autônomo para qualquer TOP, pronto para preview ou `bind_to_channel`.
 
+## Mídia gerada por IA
+
+Desligada até você escolher um provedor. Gere antes e toque ao vivo. A configuração está
+em [Imagens e vídeo com IA](/pt/guide/ai-media) e
+[Música com ACE-Step](/pt/guide/ace-step).
+
+- **`create_ai_backdrop`** — Uma imagem gerada a partir do seu prompt, já conectada e com
+  controles de Brightness, Blur e Scale. Recorra a ele quando quiser uma cena que nenhum
+  shader entrega. Use `create_ai_texture` para ter só o TOP da imagem.
+- **`create_ai_video_backdrop`** — Um clipe curto gerado, com controles de Play, Speed,
+  Brightness, Scale e Blur. Recorra a ele quando o fundo precisa se mover. Use
+  `create_ai_video` para ter só o TOP do clipe.
+- **`generate_music_reactive`** — Gera uma base musical e constrói uma rede reativa a
+  áudio sobre ela. Disponível depois que o ACE-Step é ativado.
+
 ## Texto & títulos
 
 - **`create_text_overlay`** — Compõe texto estilizado sobre um visual (ou em
@@ -211,6 +226,12 @@ transporte:
   randomiza os controles de um alvo ou cicla seus cues salvos.
 - **`create_automation_lane`** — Grava uma varredura de parâmetro ao vivo num buffer
   circular por N compassos, depois a repete num clock de fase de compasso.
+- **`evolve_parameters`** *(experimental)* — Testa várias combinações de parâmetros de uma
+  receita e reconstrói a melhor que encontrar em brilho, movimento ou energia de áudio.
+  Pontuar por movimento ou energia de áudio exige `TDMCP_BRIDGE_ALLOW_EXEC=1` no
+  TouchDesigner.
+  Recorra a ele enquanto cria um look: uma execução leva minutos e não serve para um set
+  ao vivo. Veja o [exemplo no cookbook](/pt/guide/prompt-cookbook#evoluir-um-look).
 - **`create_chop_recorder`** — Captura um CHOP fonte ao longo de uma janela e toca a
   take de volta (persistida entre reloads), pronta para `bind_to_channel`.
 - **`compose_cue_list`**, **`create_setlist_runner`**,

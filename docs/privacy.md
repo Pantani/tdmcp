@@ -1,26 +1,27 @@
 ---
 title: Privacy policy
-description: "tdmcp runs entirely on your own machine. It collects no personal data, has no telemetry or analytics, and sends nothing to the author or any third party."
+description: "tdmcp runs on your own machine, collects no personal data and has no telemetry. It contacts an outside service only when you use a feature that needs one."
 aside: false
 ---
 
 # Privacy policy
 
-_Last updated: 6 July 2026_
+_Last updated: 15 December 2026_
 
 ## Summary
 
-**tdmcp does not collect or transmit any personal data.** It runs entirely on your
-own machine, requires no account or sign-in, and contains no telemetry or analytics.
-It sends nothing to the author or any third party. The only thing it stores without
-being asked is a local build log on your own disk, described below, which you can
-turn off.
+**tdmcp does not collect any personal data.** It runs on your own machine, requires no
+tdmcp account, and contains no telemetry or analytics. It sends nothing to the author.
+Some optional features contact an outside service when you use them, and AI image and
+video generation through fal.ai sends that service your prompt. They are listed under
+[Network activity](#network-activity). The only thing tdmcp stores without being asked
+is a local build log on your own disk, described below, which you can turn off.
 
 ## What tdmcp is
 
 tdmcp is a local [Model Context Protocol](/reference/architecture) server plus a
 small Python **bridge** that runs inside your own [TouchDesigner](https://derivative.ca)
-process. There is no hosted service and no cloud component: you install it next to
+process. tdmcp has no hosted service of its own: you install it next to
 TouchDesigner on your own computer, and your AI client (Claude Desktop, Claude
 Code, Codex or Cursor) launches the local server.
 
@@ -40,23 +41,31 @@ service. Its normal activity is local HTTP requests to your **own** TouchDesigne
 bridge at `127.0.0.1:9980` (the host and port are user-configurable via
 `TDMCP_TD_HOST` / `TDMCP_TD_PORT`).
 
-The only outbound connections tdmcp ever makes are ones **you explicitly ask for**:
+tdmcp connects to anything else only when **you use a feature that needs it**:
 
-- **Shader imports.** If you invoke the `import_shadertoy` or `import_isf_shader`
-  tools, tdmcp fetches the shader from the source you named — the Shadertoy API
-  (`shadertoy.com`) or the exact URL you passed. Nothing is fetched unless you run
-  those tools; `import_shadertoy` can be disabled entirely with `TDMCP_OFFLINE=1`.
-- **Optional local AI copilot.** The optional built-in copilot talks to the
-  language-model endpoint you configure via `TDMCP_LLM_BASE_URL`, which defaults to
-  a **local** runtime on `127.0.0.1:11434` (e.g. Ollama). It only connects if you
-  use the copilot, and only to the endpoint you set.
+- **AI images and video.** Off by default. With the `fal` provider, tdmcp sends
+  [fal.ai](https://fal.ai) your prompt, the generation settings, your API key and, if you
+  give one, the starting image. With the `comfyui` provider, your prompt, the
+  generation settings and any starting image go to the ComfyUI server you configure, which is on your own machine by default.
+- **AI music.** Off by default. Prompts and lyrics go to the ACE-Step server you
+  configure, which is on your own machine by default.
+- **Built-in AI copilot.** It sends your messages to the language-model endpoint set in
+  `TDMCP_LLM_BASE_URL`, which defaults to a **local** runtime on `127.0.0.1:11434` (for
+  example Ollama). If you set a remote endpoint, your messages go there.
+- **Telegram.** If you set up the Telegram copilot, messages pass through the Telegram
+  Bot API.
+- **Shader imports.** `import_shadertoy` and `import_isf_shader` fetch the shader from
+  `shadertoy.com` or from the exact URL you pass. `TDMCP_OFFLINE=1` disables
+  `import_shadertoy`.
+- **Packages and reference libraries.** Installing a package, or syncing Creative RAG or
+  Project RAG, downloads from GitHub, museum collections and the other sources you select.
+- **Networks that connect to a service.** Some tools build TouchDesigner networks that
+  contact a service you choose, such as a cloud AI model, Google Sheets or map tiles. Those
+  networks send whatever you route into them.
 
-None of these paths send data about you — they fetch content you requested from the
-source you chose. There is no other egress.
-
-Any files you ask tdmcp to write — recipes, presets, snapshots, or
-[vault](/reference/tools) exports — are saved to your own local disk and never
-uploaded anywhere.
+Files you ask tdmcp to write, such as recipes, presets, snapshots, generated media and
+[vault](/reference/tools) exports, are saved to your own disk. tdmcp uploads a file only
+when you pass it to a feature that needs it, such as a starting image for a video.
 
 tdmcp also keeps a **local build log** in `~/.tdmcp/builds`: a private record of each
 network it finishes (tool name and arguments, node types and parameters, wiring,
@@ -76,15 +85,15 @@ data collection of its own on top of your client.
 
 tdmcp ships **no third-party SDKs, trackers, or analytics**. npm and GitHub are
 distribution channels for the software and operate under their own privacy
-policies; tdmcp itself does not send your data to them or anyone else at runtime.
-The only third-party services tdmcp ever contacts are the ones you invoke by name
-(such as the Shadertoy API via `import_shadertoy`), and only to fetch the content
-you asked for — see [Network activity](#network-activity).
+policies. tdmcp contacts other third-party services only when you use a feature that
+needs them, and sends only what that feature requires. What each service does with it is
+covered by that service's own privacy policy. See [Network activity](#network-activity).
 
 ## Security
 
 The TouchDesigner bridge executes Python inside your own TouchDesigner process and
-listens on `127.0.0.1:9980`. You stay in control of access:
+listens on port `9980` on all network interfaces, so run it only on a trusted network. You
+stay in control of access:
 
 - keep arbitrary code-execution endpoints closed by default unless you explicitly
   set `TDMCP_BRIDGE_ALLOW_EXEC=1` inside TouchDesigner, and
@@ -96,8 +105,9 @@ See the [architecture reference](/reference/architecture) and
 
 ## Data retention and deletion
 
-Because tdmcp collects and retains no personal data, there is nothing for us to
-store, retain, or delete. Removing the extension removes the software; any local
+Because the author receives no data from tdmcp, there is nothing for us to store,
+retain, or delete. For anything you sent to an outside service, such as fal.ai, use that
+service's own deletion options. Removing the extension removes the software; any local
 files you created remain under your control on your own disk.
 
 ## Contact

@@ -1,27 +1,28 @@
 ---
 title: Política de privacidade
-description: "O tdmcp roda inteiramente na sua própria máquina. Não coleta nenhum dado pessoal, não tem telemetria nem análise, e não envia nada para o autor ou para terceiros."
+description: "O tdmcp roda na sua própria máquina, não coleta dados pessoais e não tem telemetria. Só contata um serviço externo quando você usa um recurso que precisa dele."
 aside: false
 ---
 
 # Política de privacidade
 
-_Última atualização: 6 de julho de 2026_
+_Última atualização: 15 de dezembro de 2026_
 
 ## Resumo
 
-**O tdmcp não coleta nem transmite nenhum dado pessoal.** Ele roda inteiramente na
-sua própria máquina, não exige conta nem login, e não tem telemetria nem análise.
-Não envia nada para o autor nem para terceiros. A única coisa que ele guarda sem você
-pedir é um registro local de builds no seu próprio disco, descrito abaixo, que você
-pode desligar.
+**O tdmcp não coleta nenhum dado pessoal.** Ele roda na sua própria máquina, não exige uma
+conta do tdmcp e não tem telemetria nem análise. Não envia nada para o autor. Alguns
+recursos opcionais contatam um serviço externo quando você os usa, e a geração de imagens
+e vídeo com IA pelo fal.ai envia o seu prompt a esse serviço. Eles estão listados em
+[Atividade de rede](#atividade-de-rede). A única coisa que o tdmcp guarda sem você pedir é
+um registro local de builds no seu próprio disco, descrito abaixo, que você pode desligar.
 
 ## O que é o tdmcp
 
 O tdmcp é um servidor local de [Model Context Protocol](/pt/reference/architecture)
 mais uma pequena **ponte** em Python que roda dentro do seu próprio processo do
-[TouchDesigner](https://derivative.ca). Não existe serviço hospedado nem componente
-em nuvem: você instala tudo ao lado do TouchDesigner no seu próprio computador, e o
+[TouchDesigner](https://derivative.ca). O tdmcp não tem nenhum serviço hospedado
+próprio: você instala tudo ao lado do TouchDesigner no seu próprio computador, e o
 seu cliente de IA (Claude Desktop, Claude Code, Codex ou Cursor) inicia o servidor
 local.
 
@@ -41,24 +42,36 @@ serviço de análise ou telemetria. Sua atividade normal são requisições HTTP
 para a sua **própria** ponte do TouchDesigner em `127.0.0.1:9980` (o host e a porta
 são configuráveis pelo usuário via `TDMCP_TD_HOST` / `TDMCP_TD_PORT`).
 
-As únicas conexões de saída que o tdmcp faz são as que **você pede explicitamente**:
+O tdmcp só se conecta a qualquer outra coisa quando **você usa um recurso que precisa
+disso**:
 
-- **Importação de shaders.** Se você usar as ferramentas `import_shadertoy` ou
-  `import_isf_shader`, o tdmcp busca o shader da fonte que você indicou — a API do
-  Shadertoy (`shadertoy.com`) ou a URL exata que você passou. Nada é buscado a menos
-  que você rode essas ferramentas; a `import_shadertoy` pode ser totalmente
-  desativada com `TDMCP_OFFLINE=1`.
-- **Copiloto de IA local opcional.** O copiloto embutido opcional conversa com o
-  endpoint de modelo de linguagem que você configura via `TDMCP_LLM_BASE_URL`, que
-  por padrão aponta para um runtime **local** em `127.0.0.1:11434` (por exemplo,
-  Ollama). Ele só conecta se você usar o copiloto, e só ao endpoint que você definir.
+- **Imagens e vídeo com IA.** Desligado por padrão. Com o provedor `fal`, o tdmcp envia ao
+  [fal.ai](https://fal.ai) o seu prompt, as configurações da geração, a sua chave de API e,
+  se houver, a imagem inicial. Com o provedor `comfyui`, o seu prompt, as
+  configurações da geração e a imagem inicial, se houver, vão para o servidor ComfyUI que
+  você configurar, que por padrão fica na sua própria máquina.
+- **Música com IA.** Desligado por padrão. Prompts e letras vão para o servidor ACE-Step
+  que você configurar, que por padrão fica na sua própria máquina.
+- **Copiloto de IA embutido.** Ele envia suas mensagens ao endpoint de modelo de linguagem
+  definido em `TDMCP_LLM_BASE_URL`, que por padrão é um runtime **local** em
+  `127.0.0.1:11434` (por exemplo, Ollama). Se você definir um endpoint remoto, suas
+  mensagens vão para lá.
+- **Telegram.** Se você configurar o copiloto do Telegram, as mensagens passam pela Bot API
+  do Telegram.
+- **Importação de shaders.** `import_shadertoy` e `import_isf_shader` buscam o shader em
+  `shadertoy.com` ou na URL exata que você passar. `TDMCP_OFFLINE=1` desativa a
+  `import_shadertoy`.
+- **Pacotes e bibliotecas de referência.** Instalar um pacote, ou sincronizar o Creative RAG
+  ou o Project RAG, baixa conteúdo do GitHub, de acervos de museus e das outras fontes que
+  você escolher.
+- **Redes que se conectam a um serviço.** Algumas ferramentas montam redes do TouchDesigner
+  que contatam um serviço escolhido por você, como um modelo de IA na nuvem, o Google Sheets
+  ou mapas. Essas redes enviam o que você direcionar para elas.
 
-Nenhum desses caminhos envia dados sobre você — eles buscam o conteúdo que você
-pediu, da fonte que você escolheu. Não há nenhuma outra saída de dados.
-
-Quaisquer arquivos que você pedir para o tdmcp gravar — receitas, presets,
-snapshots ou exportações para o [vault](/reference/tools) — são salvos no seu
-próprio disco local e nunca são enviados para lugar nenhum.
+Os arquivos que você pede para o tdmcp gravar, como receitas, presets, snapshots, mídia
+gerada e exportações para o [vault](/reference/tools), são salvos no seu próprio disco. O
+tdmcp só envia um arquivo quando você o passa a um recurso que precisa dele, como a imagem
+inicial de um vídeo.
 
 O tdmcp também mantém um **registro local de builds** em `~/.tdmcp/builds`: um
 histórico privado de cada rede que ele termina (nome e argumentos da ferramenta, tipos
@@ -80,19 +93,20 @@ e não adiciona nenhuma coleta própria por cima do seu cliente.
 
 O tdmcp não inclui **nenhum SDK de terceiros, rastreador ou análise**. O npm e o
 GitHub são canais de distribuição do software e operam sob as próprias políticas de
-privacidade; o tdmcp em si não envia os seus dados para eles nem para ninguém
-durante a execução. Os únicos serviços de terceiros que o tdmcp chega a contatar são
-os que você invoca pelo nome (como a API do Shadertoy via `import_shadertoy`), e
-apenas para buscar o conteúdo que você pediu — veja [Atividade de rede](#atividade-de-rede).
+privacidade. O tdmcp só contata outros serviços de terceiros quando você usa um recurso
+que precisa deles, e envia apenas o que esse recurso exige. O que cada serviço faz com
+isso segue a política de privacidade do próprio serviço. Veja
+[Atividade de rede](#atividade-de-rede).
 
 ## Segurança
 
 A ponte do TouchDesigner executa Python dentro do seu próprio processo do
-TouchDesigner e escuta em `127.0.0.1:9980`. Você continua no controle do acesso:
+TouchDesigner e escuta na porta `9980` em todas as interfaces de rede, então rode-a só em
+uma rede confiável. Você continua no controle do acesso:
 
 - mantenha os endpoints de execução de código arbitrário fechados por padrão,
-  exceto quando você configurar `TDMCP_BRIDGE_TOKEN` ou definir explicitamente
-  `TDMCP_BRIDGE_ALLOW_EXEC=1` dentro do TouchDesigner, e
+  exceto quando você definir explicitamente `TDMCP_BRIDGE_ALLOW_EXEC=1` dentro do
+  TouchDesigner, e
 - exija um token de portador definindo `TDMCP_BRIDGE_TOKEN` no servidor e no
   TouchDesigner quando a ponte puder ser acessada além de uma máquina local
   confiável.
@@ -103,8 +117,9 @@ completo.
 
 ## Retenção e exclusão de dados
 
-Como o tdmcp não coleta nem retém nenhum dado pessoal, não há nada para
-armazenarmos, retermos ou excluirmos. Remover a extensão remove o software;
+Como o autor não recebe nenhum dado do tdmcp, não há nada para armazenarmos, retermos ou
+excluirmos. Para o que você enviou a um serviço externo, como o fal.ai, use as opções de
+exclusão do próprio serviço. Remover a extensão remove o software;
 quaisquer arquivos locais que você criou permanecem sob o seu controle, no seu
 próprio disco.
 

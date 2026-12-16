@@ -167,7 +167,7 @@ bridge instance. Capabilities stay in POST bodies and are never undo labels or
 query parameters. The idempotency key only deduplicates an identical commit and
 is deliberately absent from terminal receipts.
 
-v0.13.2 does not expose generic undo/redo, receipt-bound revert,
+tdmcp does not expose generic undo/redo, receipt-bound revert,
 selection-to-component or plan/preview/commit agent orchestration yet. Revert
 requires a direction-aware compensation journal plus native Apply/Keep consent;
 selection collapse requires live proof of exact topology/reference rollback.

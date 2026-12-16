@@ -29,7 +29,7 @@ function pageUrl(relativePath: string): string {
 
 // Artist track — the only section that is translated (EN + PT-BR).
 //
-// One source of truth: `artistGroups{En,Pt}` describe the 7 collapsible groups
+// One source of truth: `artistGroups{En,Pt}` describe the collapsible groups
 // (title + collapsed state + page slugs) once per locale. `buildArtistGuide`
 // turns those descriptors into the VitePress sidebar shape, so EN and PT stay
 // structurally identical (same groups, same order, same collapsed values) by
@@ -86,6 +86,14 @@ const artistGroupsEn: ArtistGroup[] = [
     ],
   },
   {
+    text: "✨ Generate with AI",
+    collapsed: true,
+    items: [
+      { text: "AI images & video", slug: "ai-media" },
+      { text: "Music with ACE-Step", slug: "ace-step" },
+    ],
+  },
+  {
     text: "🎛️ Live shows",
     collapsed: true,
     items: [
@@ -112,7 +120,6 @@ const artistGroupsEn: ArtistGroup[] = [
       { text: "Use from TouchDesigner (LOPs)", slug: "lops-integration" },
       ...sourceOnlyItems("en"),
       { text: "Shader Park", slug: "shader-park" },
-      { text: "ACE-Step music", slug: "ace-step" },
       { text: "Session profile & corpus", slug: "session-profile" },
       { text: "MCP resources", slug: "mcp-resources" },
     ],
@@ -163,6 +170,14 @@ const artistGroupsPt: ArtistGroup[] = [
     ],
   },
   {
+    text: "✨ Gerar com IA",
+    collapsed: true,
+    items: [
+      { text: "Imagens e vídeo com IA", slug: "ai-media" },
+      { text: "Música com ACE-Step", slug: "ace-step" },
+    ],
+  },
+  {
     text: "🎛️ Shows ao vivo",
     collapsed: true,
     items: [
@@ -189,7 +204,6 @@ const artistGroupsPt: ArtistGroup[] = [
       { text: "Usar do TouchDesigner (LOPs)", slug: "lops-integration" },
       ...sourceOnlyItems("pt"),
       { text: "Shader Park", slug: "shader-park" },
-      { text: "Música com ACE-Step", slug: "ace-step" },
       { text: "Perfil de sessão & corpus", slug: "session-profile" },
       { text: "Recursos MCP", slug: "mcp-resources" },
     ],
@@ -369,12 +383,16 @@ export default defineConfig({
           "It ships a local LLM copilot (tdmcp chat) that handles simple tasks through a local model, and the server stays usable even when TouchDesigner is closed.",
         ],
         [
+          "Can it generate images, video or music with AI?",
+          "Yes, if you turn it on. Images come from fal.ai, video from fal.ai or a local ComfyUI server, and music from a local ACE-Step server. All of it is off by default.",
+        ],
+        [
           "Does tdmcp run on macOS and Windows?",
           "Yes, on both — anywhere TouchDesigner and Node.js 22+ run.",
         ],
         [
           "Is it safe to run?",
-          "The bridge runs inside your own TouchDesigner on localhost. For untrusted networks you can require a bearer token and disable the code-execution endpoints.",
+          "The bridge runs inside your own TouchDesigner on localhost. Arbitrary code-execution endpoints are off by default, and you can require a bearer token on untrusted networks.",
         ],
         [
           "How is tdmcp different from other TouchDesigner MCP experiments?",
@@ -422,12 +440,16 @@ export default defineConfig({
           "Ele inclui um copiloto LLM local (tdmcp chat) que resolve tarefas simples com um modelo local, e o servidor continua usável mesmo com o TouchDesigner fechado.",
         ],
         [
+          "Ele gera imagens, vídeo ou música com IA?",
+          "Sim, se você ativar. As imagens vêm do fal.ai, os vídeos do fal.ai ou de um servidor ComfyUI local, e a música de um servidor ACE-Step local. Tudo vem desligado por padrão.",
+        ],
+        [
           "O tdmcp roda no macOS e no Windows?",
           "Sim, nos dois — onde quer que o TouchDesigner e o Node.js 22+ rodem.",
         ],
         [
           "É seguro rodar?",
-          "A ponte roda dentro do seu próprio TouchDesigner, em localhost. Para redes não confiáveis você pode exigir um token e desativar os endpoints de execução de código.",
+          "A ponte roda dentro do seu próprio TouchDesigner, em localhost. Os endpoints de execução de código arbitrário vêm desligados por padrão, e você pode exigir um token em redes não confiáveis.",
         ],
         [
           "Como o tdmcp é diferente de outras tentativas de MCP para TouchDesigner?",
