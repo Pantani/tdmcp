@@ -2178,9 +2178,11 @@ an audio-reactive network over the file.*
 > sizes of 1, 2 and 6, and brightness of 0.9, 0.96 and 0.99. Keep the version with the
 > most motion. Use a population of 8 over 4 generations, with seed 7."*
 
-*`evolve_parameters` samples combinations, scores each one in a scratch COMP, deletes it,
-and rebuilds only the best one it found. Candidates can repeat and some combinations may
-never be tried, so a better one can exist. Scoring by motion or audio energy needs `TDMCP_BRIDGE_ALLOW_EXEC=1` in
+*`evolve_parameters` samples combinations, scores each one in a scratch COMP, and rebuilds
+only the best one it found. Candidates can repeat and some combinations may never be
+tried, so a better one can exist. It tries to delete its scratch COMPs, but they stay in
+the project if TouchDesigner asks you to confirm a deletion and you choose Keep or don't
+answer in time. Scoring by motion or audio energy needs `TDMCP_BRIDGE_ALLOW_EXEC=1` in
 TouchDesigner. The default, `top_luma`, doesn't, but it simply favors the brightest
 result. A run takes minutes, so use it while designing, not on stage. Experimental, and
 not yet tested against a live TouchDesigner.*

@@ -70,7 +70,8 @@ O endereço padrão do servidor é `http://127.0.0.1:8188`. Para mudar, defina
 
 Reinicie o cliente MCP depois de mudar qualquer uma dessas configurações. A extensão de
 um clique do Claude Desktop não tem campos para elas, então coloque-as em
-`~/.config/tdmcp/config.json`:
+`~/.config/tdmcp/config.json` (ou em `$XDG_CONFIG_HOME/tdmcp/config.json`, se o servidor
+rodar com `XDG_CONFIG_HOME` definido):
 
 ```json
 {

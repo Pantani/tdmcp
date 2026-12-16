@@ -194,7 +194,13 @@ interfaces, so run it only on a trusted network.
 - **Arbitrary Python:** those endpoints stay closed unless you set
   `TDMCP_BRIDGE_ALLOW_EXEC=1` in TouchDesigner.
 - **Authentication:** set the same `TDMCP_BRIDGE_TOKEN` on the server and in TouchDesigner
-  to reject requests without it.
+  to reject requests without it. If you use the `.tox` package, set its **Token**
+  parameter before you click **Install**.
+
+The two `ALLOW` settings are on when the value is `1`, `true`, `yes` or `on`, in any case.
+The package's **Install** button overwrites two of these settings for the running
+TouchDesigner process: an empty **Token** clears `TDMCP_BRIDGE_TOKEN`, and **Allow Exec**
+sets `TDMCP_BRIDGE_ALLOW_EXEC`.
 
 Details:
 [Security](https://pantani.github.io/tdmcp/reference/architecture#security).

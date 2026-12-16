@@ -2226,11 +2226,12 @@ rede reativa a áudio sobre o arquivo.*
 > e 6, e brilho de 0.9, 0.96 e 0.99. Fique com a versão com mais movimento. Use população
 > de 8 por 4 gerações, com seed 7."*
 
-*`evolve_parameters` sorteia combinações, pontua cada uma em um COMP temporário, apaga e
-reconstrói só a melhor que encontrou. Candidatas podem se repetir e algumas combinações
-podem nunca ser testadas, então pode existir uma melhor. Pontuar por movimento ou energia
-de áudio exige `TDMCP_BRIDGE_ALLOW_EXEC=1` no
-TouchDesigner. O padrão, `top_luma`, não exige, mas apenas favorece o resultado mais
+*`evolve_parameters` sorteia combinações, pontua cada uma em um COMP temporário e reconstrói
+só a melhor que encontrou. Candidatas podem se repetir e algumas combinações podem nunca
+ser testadas, então pode existir uma melhor. Ele tenta apagar os COMPs temporários, mas
+eles ficam no projeto se o TouchDesigner pedir confirmação para apagar e você escolher
+Keep ou não responder a tempo. Pontuar por movimento ou energia de áudio exige
+`TDMCP_BRIDGE_ALLOW_EXEC=1` no TouchDesigner. O padrão, `top_luma`, não exige, mas apenas favorece o resultado mais
 claro. Uma execução leva minutos, então use durante a criação, não no palco. É
 experimental e ainda não foi testado com o TouchDesigner aberto.*
 

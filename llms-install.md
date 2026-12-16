@@ -120,5 +120,8 @@ success.
   `TDMCP_BRIDGE_ALLOW_LAN=1` is set in TD's environment, but some TouchDesigner builds
   don't report the caller's address, and there this check doesn't apply. The
   arbitrary-Python endpoints stay closed unless `TDMCP_BRIDGE_ALLOW_EXEC=1` is set in TD's
-  environment. To require authentication, set the same `TDMCP_BRIDGE_TOKEN` in both the
-  server's and TD's environment.
+  environment. Both `ALLOW` settings are on when the value is `1`, `true`, `yes` or `on`,
+  ignoring case and surrounding spaces. To require authentication, set the same
+  `TDMCP_BRIDGE_TOKEN` in both the server's and TD's environment. With the `.tox` package,
+  set its **Token** parameter before **Install** instead: Install clears
+  `TDMCP_BRIDGE_TOKEN` in TD when **Token** is empty.

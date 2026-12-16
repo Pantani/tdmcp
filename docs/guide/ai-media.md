@@ -68,7 +68,8 @@ change it. To use your own workflow, export it with **Save (API Format)**.
 
 Restart your MCP client after changing any of these settings. The one-click Claude
 Desktop extension has no fields for them, so put them in
-`~/.config/tdmcp/config.json` instead:
+`~/.config/tdmcp/config.json` instead (or `$XDG_CONFIG_HOME/tdmcp/config.json` if the
+server runs with `XDG_CONFIG_HOME` set):
 
 ```json
 {
