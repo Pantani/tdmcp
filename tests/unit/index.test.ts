@@ -70,6 +70,7 @@ const startTransportMock = vi.fn(async () => ({
 }));
 const createTdmcpServerMock = vi.fn(() => ({}));
 const loadConfigMock = vi.fn(() => ({ logLevel: "info" }));
+const formatConfigErrorMock = vi.fn((_err: unknown): string | undefined => undefined);
 const getVersionMock = vi.fn(() => "9.9.9");
 
 vi.mock("../../src/cli/installBridge.js", () => ({
@@ -127,6 +128,7 @@ vi.mock("../../src/server/transportFactory.js", () => ({
 }));
 vi.mock("../../src/utils/config.js", () => ({
   loadConfig: loadConfigMock,
+  formatConfigError: formatConfigErrorMock,
 }));
 vi.mock("../../src/utils/logger.js", () => ({
   createLogger: () => ({
@@ -383,6 +385,33 @@ describe("src/index.ts dispatcher", () => {
     startTransportMock.mockRejectedValue(new Error("boot fail"));
     setArgv([]);
     await importEntry();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("prints a friendly config error and exits 2 when loadConfig rejects", async () => {
+    const boom = new Error('Config profile "nope" not found.');
+    loadConfigMock.mockImplementationOnce(() => {
+      throw boom;
+    });
+    formatConfigErrorMock.mockReturnValueOnce('Config profile "nope" not found.');
+    setArgv([]);
+    await importEntry();
+    expect(formatConfigErrorMock).toHaveBeenCalledWith(boom);
+    expect(stderrChunks.join("")).toContain('Config profile "nope" not found.');
+    expect(stderrChunks.join("")).not.toContain("at loadConfig");
+    expect(process.exitCode).toBe(2);
+    expect(startTransportMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps exit 1 and the stack for an unrecognized top-level error", async () => {
+    const boom = new Error("totally unexpected");
+    loadConfigMock.mockImplementationOnce(() => {
+      throw boom;
+    });
+    formatConfigErrorMock.mockReturnValueOnce(undefined);
+    setArgv([]);
+    await importEntry();
+    expect(stderrChunks.join("")).toContain("totally unexpected");
     expect(process.exitCode).toBe(1);
   });
 });
