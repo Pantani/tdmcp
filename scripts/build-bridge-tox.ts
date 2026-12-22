@@ -17,7 +17,14 @@
  *    `/api/exec`, so the maintainer never touches the Textport either. Requires
  *    ALLOW_EXEC enabled on that (trusted, local) TD.
  *  - Bridge offline: prints the exact tag-pinned Textport one-liner to paste once.
+ *
+ * Pass `--release <tag>` (or `--release` to use `v<package.json version>`) to
+ * attach the freshly built `.tox` to that GitHub Release in the same command, via
+ * `gh release upload`. This is the one maintainer step CI cannot do: a `.tox` can
+ * only be serialized inside a live TD session, so it is built locally and uploaded
+ * here rather than in the headless release workflow.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +42,8 @@ interface BuildToxOptions {
   host?: string;
   port?: number;
   token?: string;
+  /** GitHub Release tag to attach the built `.tox` to (via `gh release upload`). */
+  release?: string;
 }
 
 /** Repo root, resolved from this script's location (scripts/ -> ..). */
@@ -78,7 +87,23 @@ function parseArgs(args: string[]): BuildToxOptions {
     host: get("--host"),
     port,
     token: get("--token"),
+    release: parseReleaseFlag(args),
   };
+}
+
+/**
+ * `--release <tag>` names the GitHub Release to attach the `.tox` to. Bare
+ * `--release` (no value, or followed by another flag) defaults to the tag that
+ * matches this checkout, `v<package.json version>`.
+ */
+function parseReleaseFlag(args: string[]): string | undefined {
+  const i = args.indexOf("--release");
+  if (i === -1) return undefined;
+  const value = args[i + 1];
+  if (value === undefined || value.startsWith("--")) {
+    return `v${packageVersion()}`;
+  }
+  return value;
 }
 
 /** The `install.export_package(...)` call shared by the exec path and the fallback. */
@@ -127,20 +152,82 @@ function reportSuccess(options: BuildToxOptions): void {
       .split("/")
       .pop()
       ?.replace(/\.zip$/, "") ?? "the release";
+  // When --release is set, uploadToRelease() handles (and reports) the attach, so
+  // the manual "Next: attach" checklist would be redundant and misleading.
+  const nextSteps = options.release
+    ? [`  Attaching to release ${options.release} next (gh release upload).`]
+    : [
+        "  Next: attach this .tox to the GitHub Release for that tag, or re-run with",
+        `  '--release ${tag}' to build and attach in one step. End users then:`,
+        "    1. Download the .tox from the release.",
+        "    2. Drag it from Finder/Explorer into the TouchDesigner network.",
+        "    3. Click Install on the tdmcp_bridge_package COMP.",
+        "  No Textport, no Preferences, no clone.",
+      ];
   console.log(
     [
       "",
       `  ✓ Bridge package exported: ${options.out} (${(bytes / 1024).toFixed(1)} KiB)`,
       `    Tag-pinned to: ${options.repoZip}`,
       "",
-      "  Next: attach this .tox to the GitHub Release for that tag. End users then:",
-      "    1. Download the .tox from the release.",
-      "    2. Drag it from Finder/Explorer into the TouchDesigner network.",
-      "    3. Click Install on the tdmcp_bridge_package COMP.",
-      "  No Textport, no Preferences, no clone.",
+      ...nextSteps,
       "",
       `  Release check: the zip URL above must resolve once ${tag} is pushed.`,
       "",
+    ].join("\n"),
+  );
+}
+
+/** Attach the freshly built `.tox` to a GitHub Release with `gh release upload`. */
+function uploadToRelease(release: string, out: string): void {
+  console.log(`[build:bridge-tox] Attaching ${out} to release ${release} ...`);
+  try {
+    execFileSync("gh", ["release", "upload", release, out, "--clobber"], {
+      stdio: "inherit",
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    console.error(
+      [
+        "",
+        `[tdmcp] Built the .tox but could not attach it to release ${release} (${reason}).`,
+        "  Confirm the GitHub CLI is installed and authenticated (`gh auth status`),",
+        `  that the release exists, then attach it manually:`,
+        "",
+        `       gh release upload ${release} ${out} --clobber`,
+        "",
+      ].join("\n"),
+    );
+    process.exitCode = 1;
+  }
+}
+
+/**
+ * The bridge is reachable but `/api/exec` is gated off (`TDMCP_BRIDGE_ALLOW_EXEC=0`),
+ * so the export cannot be driven remotely. Point the maintainer at the two ways to
+ * unblock this one-time build without lowering the gate behind their back.
+ */
+function reportExecDisabled(options: BuildToxOptions): void {
+  const attach = options.release
+    ? [`  Then attach it with:`, "", `       gh release upload ${options.release} ${options.out} --clobber`, ""]
+    : [];
+  console.error(
+    [
+      "",
+      "[tdmcp] Bridge reachable but arbitrary exec is disabled (TDMCP_BRIDGE_ALLOW_EXEC=0),",
+      "[tdmcp] so the .tox cannot be built over /api/exec. Choose one:",
+      "",
+      "  • Enable exec and re-run this: turn ON 'Allow Exec' on the tdmcp_bridge_package",
+      "    COMP (then Reinstall), or relaunch TD with TDMCP_BRIDGE_ALLOW_EXEC=1 set.",
+      "",
+      "  • Or paste these lines ONCE into the Textport (Dialogs -> Textport and DATs):",
+      "",
+      ...textportCommand(options)
+        .split("\n")
+        .map((line) => `       ${line}`),
+      "",
+      `  It writes the package to ${options.out}.`,
+      ...attach,
     ].join("\n"),
   );
 }
@@ -187,7 +274,19 @@ async function main(): Promise<void> {
   // Remove any stale artifact first so the post-export existsSync check can only
   // pass on a freshly written file, never on a leftover from an earlier run.
   rmSync(options.out, { force: true });
-  await client.executePythonScript(exportScript(options), true);
+  try {
+    await client.executePythonScript(exportScript(options), true);
+  } catch (err) {
+    // Exec gated off is an expected, actionable state — not a crash. Surface the
+    // two ways to unblock it instead of a raw stack trace.
+    const message = err instanceof Error ? err.message : String(err);
+    if (/ALLOW_EXEC/.test(message)) {
+      reportExecDisabled(options);
+      process.exitCode = 1;
+      return;
+    }
+    throw err;
+  }
   if (!existsSync(options.out)) {
     throw new Error(
       `The bridge reported no error but ${options.out} was not written. ` +
@@ -195,6 +294,9 @@ async function main(): Promise<void> {
     );
   }
   reportSuccess(options);
+  if (options.release) {
+    uploadToRelease(options.release, options.out);
+  }
 }
 
 main().catch((err) => {
