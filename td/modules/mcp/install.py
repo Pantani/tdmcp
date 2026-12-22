@@ -1038,6 +1038,25 @@ def _scrub_ship_settings(comp):
                 pass
 
 
+def _resolve_build_path(parent_path, name):
+    """The op path build_package/run would resolve for ``name`` under ``parent_path``.
+
+    Mirrors their ``root = td.op(parent) or td.op('/')`` fallback so a parent that
+    doesn't resolve maps to the TD root; otherwise a collision check comparing raw
+    path strings would miss a bridge created under that root fallback. Returns None
+    when nothing resolves (e.g. off-TD tests with no root)."""
+    import td
+
+    root = td.op(parent_path) or td.op("/")
+    if root is None:
+        return None
+    existing = root.op(name)
+    if existing is not None:
+        return getattr(existing, "path", None)
+    base = (getattr(root, "path", "") or "").rstrip("/")
+    return base + "/" + name
+
+
 def export_package(
     path,
     port=9980,
@@ -1056,6 +1075,22 @@ def export_package(
     folder = os.path.dirname(tox_path)
     if folder:
         os.makedirs(folder, exist_ok=True)
+    # Never scrub the LIVE bridge. build_package and run both fall back to the TD
+    # root when their parent path doesn't resolve, so compare RESOLVED targets (not
+    # raw strings) and refuse BEFORE build_package can touch the COMP — scrubbing it
+    # would strip the running server's runtime DAT import headers irreversibly.
+    bridge_path = _resolve_build_path(parent_path, container)
+    package_path = _resolve_build_path(package_parent_path, package_name)
+    if (
+        bridge_path is not None
+        and package_path is not None
+        and bridge_path == package_path
+    ):
+        raise ValueError(
+            "Refusing to export over the live bridge COMP at %s. Choose a "
+            "package_name/package_parent_path distinct from the running bridge "
+            "(parent_path/container)." % bridge_path
+        )
     comp = build_package(
         port=port,
         parent_path=parent_path,
@@ -1066,19 +1101,6 @@ def export_package(
         package_parent_path=package_parent_path,
         package_name=package_name,
     )
-    # Never scrub the LIVE bridge: build_package reuses root.op(package_name), so a
-    # package_name that collides with the running bridge container would hand us the
-    # live COMP, and scrubbing it would strip its runtime DATs' import headers
-    # irreversibly. Refuse rather than corrupt the running server.
-    bridge_path = "/" + "/".join(
-        seg for seg in (parent_path.strip("/"), container.strip("/")) if seg
-    )
-    if getattr(comp, "path", None) == bridge_path:
-        raise ValueError(
-            "Refusing to export over the live bridge COMP at %s. Choose a "
-            "package_name/package_parent_path distinct from the running bridge "
-            "(parent_path/container)." % bridge_path
-        )
     # Defense in depth: never let dev-machine module paths, a bearer token, or an
     # exec opt-in bake into the distributed .tox. The README also prints the module
     # path, so regenerate it path-free (the scrub only strips sys.path headers).

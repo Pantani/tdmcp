@@ -607,8 +607,34 @@ class _ExportComp:
         self.saved_to = path
 
 
+class _FakeRoot:
+    """A COMP that resolves children by name, like td.op('/x').op('child')."""
+
+    def __init__(self, path, kids=None):
+        self.path = path
+        self._kids = kids or {}
+
+    def op(self, name):
+        return self._kids.get(name)
+
+
 class ExportPackageHardeningTests(unittest.TestCase):
+    def setUp(self):
+        self._orig_op = getattr(_TD, "op", None)
+
+    def tearDown(self):
+        if self._orig_op is None:
+            if hasattr(_TD, "op"):
+                del _TD.op
+        else:
+            _TD.op = self._orig_op
+
+    def _install_tree(self, tree):
+        # build_package/run resolve `root = td.op(parent) or td.op('/')`.
+        _TD.op = lambda p: tree.get(p)
+
     def test_export_regenerates_readme_without_module_path(self):
+        self._install_tree({"/project1": _FakeRoot("/project1"), "/": _FakeRoot("/")})
         readme = _ScrubDat(
             install._package_readme_source(
                 9980, "/project1", "tdmcp_bridge", modules_dir="/Users/dev/td/modules"
@@ -624,27 +650,56 @@ class ExportPackageHardeningTests(unittest.TestCase):
         self.assertIsNotNone(comp.saved_to)
 
     def test_export_refuses_to_overwrite_the_live_bridge(self):
-        comp = _ExportComp("/project1/tdmcp_bridge", readme=_ScrubDat("x"))
+        self._install_tree({"/project1": _FakeRoot("/project1"), "/": _FakeRoot("/")})
+        build = mock.MagicMock()
         with tempfile.TemporaryDirectory() as folder:
             tox = os.path.join(folder, "pkg.tox")
-            with mock.patch.object(install, "build_package", return_value=comp):
+            with mock.patch.object(install, "build_package", build):
                 with self.assertRaises(ValueError):
                     install.export_package(
-                        tox, parent_path="/project1", container="tdmcp_bridge"
+                        tox,
+                        parent_path="/project1",
+                        container="tdmcp_bridge",
+                        package_parent_path="/project1",
+                        package_name="tdmcp_bridge",
                     )
-        # It must not have saved (or scrubbed) the live COMP.
-        self.assertIsNone(comp.saved_to)
+        # Refused BEFORE touching the live COMP.
+        build.assert_not_called()
 
     def test_export_refuses_live_bridge_at_root(self):
-        # A bridge directly under root: parent_path="/" must still resolve to
-        # /tdmcp_bridge (not //tdmcp_bridge) and be refused.
-        comp = _ExportComp("/tdmcp_bridge", readme=_ScrubDat("x"))
+        # A bridge directly under root: parent_path="/" resolves to /tdmcp_bridge.
+        self._install_tree({"/": _FakeRoot("/")})
+        build = mock.MagicMock()
         with tempfile.TemporaryDirectory() as folder:
             tox = os.path.join(folder, "pkg.tox")
-            with mock.patch.object(install, "build_package", return_value=comp):
+            with mock.patch.object(install, "build_package", build):
                 with self.assertRaises(ValueError):
-                    install.export_package(tox, parent_path="/", container="tdmcp_bridge")
-        self.assertIsNone(comp.saved_to)
+                    install.export_package(
+                        tox,
+                        parent_path="/",
+                        container="tdmcp_bridge",
+                        package_parent_path="/",
+                        package_name="tdmcp_bridge",
+                    )
+        build.assert_not_called()
+
+    def test_export_refuses_live_bridge_under_root_fallback(self):
+        # parent_path doesn't resolve -> run/build_package fall back to the TD
+        # root, so both targets become /tdmcp_bridge and must collide.
+        self._install_tree({"/": _FakeRoot("/")})
+        build = mock.MagicMock()
+        with tempfile.TemporaryDirectory() as folder:
+            tox = os.path.join(folder, "pkg.tox")
+            with mock.patch.object(install, "build_package", build):
+                with self.assertRaises(ValueError):
+                    install.export_package(
+                        tox,
+                        parent_path="/missing",
+                        container="tdmcp_bridge",
+                        package_parent_path="/missing",
+                        package_name="tdmcp_bridge",
+                    )
+        build.assert_not_called()
 
 
 if __name__ == "__main__":
