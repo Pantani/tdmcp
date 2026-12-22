@@ -17,7 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (the `Allow Exec` toggle or the Textport one-liner) instead of failing with a
   raw error. The release workflow warns in its job summary when a published
   release is missing the `.tox`, so the one-click install can't be silently
-  dropped again.
+  dropped again. With `--release`, the `--out` basename must be the canonical
+  `tdmcp_bridge_package.tox` (any directory is fine) so the uploaded asset always
+  matches the docs link and the CI guard; a custom basename stays allowed for
+  local-only builds without `--release`.
 - **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability
   cycle is marked complete, since v0.15.0 has no breaking change against v0.14.0.
 - **The public docs now cover v0.15.0.** There is a new AI images & video guide (EN/PT),
