@@ -1601,5 +1601,139 @@ class EditorInsertErrorEnvelopeTests(unittest.TestCase):
         )
 
 
+class _StubBridge:
+    path = "/project1/tdmcp_bridge"
+
+
+class _StubWebserver:
+    def parent(self):
+        return _StubBridge()
+
+
+class SelfGuardTests(unittest.TestCase):
+    """A mutating request must not be able to rewrite the bridge's own component."""
+
+    def tearDown(self):
+        _clear_token_env()
+
+    def _req(self, method, uri, data=None):
+        req = {"method": method, "uri": uri, "Host": "127.0.0.1:9980"}
+        if data is not None:
+            req["data"] = data
+        return req
+
+    def test_delete_of_bridge_internal_op_is_forbidden(self):
+        resp = ac.handle(
+            self._req("DELETE", "/api/nodes/project1/tdmcp_bridge/webserver"),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+        self.assertIn("bridge's own component", resp["data"])
+
+    def test_patch_of_bridge_container_is_forbidden(self):
+        resp = ac.handle(
+            self._req(
+                "PATCH",
+                "/api/nodes/project1/tdmcp_bridge",
+                data='{"parameters": {"Active": false}}',
+            ),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_create_inside_bridge_is_forbidden(self):
+        resp = ac.handle(
+            self._req(
+                "POST",
+                "/api/nodes",
+                data='{"parent_path": "/project1/tdmcp_bridge", "type": "noiseTOP"}',
+            ),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_mutation_of_artist_network_is_allowed(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("DELETE", "/api/nodes/project1/noise1"),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_read_of_bridge_op_is_allowed(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("GET", "/api/nodes/project1/tdmcp_bridge/webserver"),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_no_webserver_is_a_noop_guard(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("DELETE", "/api/nodes/project1/tdmcp_bridge/webserver"),
+                {},
+                None,
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_nested_control_binding_to_bridge_is_forbidden(self):
+        # A control-panel create targets the artist's own COMP, but a nested
+        # bind_to writes a bridge parameter's expression — must be refused.
+        body = (
+            '{"controls": [{"name": "Off", "type": "toggle", '
+            '"bind_to": ["/project1/tdmcp_bridge/webserver.active"]}]}'
+        )
+        resp = ac.handle(
+            self._req("POST", "/api/nodes/project1/control_panel", data=body),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_readonly_param_modes_batch_on_bridge_is_allowed(self):
+        # POST /api/param_modes/batch only READS modes; a bridge path in its
+        # body must not trip the mutation guard.
+        body = '{"items": [{"path": "/project1/tdmcp_bridge/webserver"}]}'
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/param_modes/batch", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_binding_to_a_bridge_comp_parameter_is_forbidden(self):
+        # bind_to a parameter ON the bridge COMP itself (dot separator, not slash).
+        body = (
+            '{"controls": [{"name": "X", "type": "toggle", '
+            '"bind_to": ["/project1/tdmcp_bridge.Interactionid"]}]}'
+        )
+        resp = ac.handle(
+            self._req("POST", "/api/nodes/project1/control_panel", data=body),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_binding_to_an_artist_parameter_is_allowed(self):
+        body = (
+            '{"controls": [{"name": "X", "type": "slider", '
+            '"bind_to": ["/project1/noise1.Gain"]}]}'
+        )
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/nodes/project1/control_panel", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+
 if __name__ == "__main__":
     unittest.main()
