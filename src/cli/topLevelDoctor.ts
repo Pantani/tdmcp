@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { loadConfig, type TdmcpConfig } from "../utils/config.js";
+import { formatConfigError, loadConfig, type TdmcpConfig } from "../utils/config.js";
 import { type RunDoctorOptions, runDoctor } from "./doctor.js";
 
 export interface TopLevelDoctorResult {
@@ -92,11 +92,11 @@ export async function runTopLevelDoctor(
   try {
     config = loadDoctorConfig(parsed, deps);
   } catch (error) {
-    return {
-      stdout: "",
-      stderr: `${error instanceof Error ? error.message : String(error)}\n`,
-      code: 2,
-    };
+    // Config/profile/env mistakes get the artist-readable form (each invalid env
+    // labeled by its TDMCP_* variable) instead of a raw ZodError issue dump.
+    const message =
+      formatConfigError(error) ?? (error instanceof Error ? error.message : String(error));
+    return { stdout: "", stderr: `${message}\n`, code: 2 };
   }
   const options: RunDoctorOptions = { config, fix: parsed.fix };
   const result = await deps.runDoctor(options);

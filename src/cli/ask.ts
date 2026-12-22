@@ -299,6 +299,11 @@ export async function runAsk(argv: string[] = [], deps: AskRuntimeDeps = {}): Pr
       );
     } else {
       stderrLine(`tdmcp ask: ${detail}`);
+      stderrLine(
+        `  Start the local LLM with \`ollama serve\` (or pass --auto-start-ollama), ` +
+          `pull the model with \`ollama pull ${config.llmModel}\`, then retry. ` +
+          "Run `tdmcp doctor` to check LLM readiness.",
+      );
     }
     process.exitCode = 3;
     return;

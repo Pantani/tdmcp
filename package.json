@@ -106,7 +106,7 @@
     "ai-party:telegram": "tsx src/automation/aiPartyLive/cli.ts telegram",
     "version": "node scripts/sync-manifest-version.mjs",
     "prepack": "node scripts/clean-pycache.mjs",
-    "release:check": "npm run typecheck && npm run lint && npm run api:check && npm run validate:recipes && npm run lint:recipes && npm test && npm run test:bridge && npm run build && npm run build:mcpb",
+    "release:check": "npm run typecheck && npm run lint && npm run deps:check && npm run api:check && npm run validate:recipes && npm run lint:recipes && npm test && npm run test:bridge && npm run build && npm run build:mcpb",
     "prepublishOnly": "npm run release:check"
   },
   "allowScripts": {

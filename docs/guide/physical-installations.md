@@ -71,6 +71,10 @@ Use this order for projectors, depth cameras, MIDI/OSC devices and room sensors:
   high-contrast room target, and **`scripts/kinect-environment-diagnostic.cpp`**
   reads Kinect RGB/depth/IR plus libfreenect2 registration to produce the
   projection crop JSON used by the OSC bridge.
+- **`scripts/create-kinect-environment-diagnostic-td.py`** is the no-native-build
+  alternative: run it inside TouchDesigner to build an in-TD diagnostic network
+  that writes the same `/tmp/kinect_environment_diagnostic.json` the bridge's
+  `--projection-calibration-json` consumes.
 - **`create_test_pattern`** gives the room a visible alignment target before
   projection mapping or calibration.
 - **`create_interactive_projection_mapping`** is the rehearsal rig for camera or

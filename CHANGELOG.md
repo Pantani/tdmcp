@@ -15,11 +15,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `evolve_parameters`, and the two new bridge routes in the API reference.
 - **The privacy policy lists every optional outside service**, including fal.ai, which
   receives your prompt. It previously said nothing was sent to third parties.
+- **CLI errors point to the next action.** `tdmcp ask` on an unreachable local LLM now
+  names `ollama serve`/`ollama pull`/`tdmcp doctor`; the TouchDesigner-unreachable error
+  names `tdmcp doctor` and `tdmcp install-bridge`; the `show` help line no longer carries
+  a stale hardcoded TD build number.
+- **CI and the release gate check more.** The `build-package` CI job runs the offline
+  MCP-handshake smoke (`npm run smoke`), and `release:check` now also runs the
+  dependency-boundary check (`deps:check`).
+- **Docs corrections.** The agent install guide requires Node ≥ 22 (22.12+) to match
+  `setup`'s real floor, the `CLAUDE.md` lint command matches the actual Biome glob, and
+  the Kinect physical-installations guide documents the in-TD environment-diagnostic
+  script (`create-kinect-environment-diagnostic-td.py`), EN and PT.
 
 ### Fixed
 
 - **The docs no longer say that a bridge token enables arbitrary code execution.** It
   stays off until `TDMCP_BRIDGE_ALLOW_EXEC=1` is set in TouchDesigner.
+- **A bad config no longer crashes with a raw stack trace.** An unknown `--profile`, a
+  missing profile, or an invalid `TDMCP_*` environment variable now prints a short
+  message and exits 2 (USAGE/CONFIG); `doctor` labels each invalid value by its `TDMCP_*`
+  variable instead of dumping the internal Zod issue array. Genuinely unexpected errors
+  still exit 1 with their stack.
 - **`component_changelog_trail` accepts timestamps without seconds again.** `entry.ts`
   values such as `2026-01-01T10:00Z` worked in v0.13.2 and were rejected since v0.14.0,
   after the Zod 4.6 bump. The accepted form is now pinned in the tool.
@@ -30,6 +46,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   **Install** or **Reinstall** with an empty **Token** used to clear `TDMCP_BRIDGE_TOKEN`,
   which left the bridge accepting unauthenticated requests. It now keeps the token. To
   remove one, unset it in TouchDesigner's environment and restart.
+- **The HTTP transport warns when a wildcard bind is left unauthenticated.** Binding
+  `TDMCP_HTTP_HOST=0.0.0.0` (or `::`) disables the Host-header DNS-rebinding guard; with
+  `TDMCP_HTTP_AUTH_MODE=none` any reachable peer could then drive every MCP tool. tdmcp
+  now logs a security warning at startup in that case, pointing to a token, a loopback
+  bind, or a firewall. (The default stdio transport and the loopback default are
+  unaffected.)
+- **`.env` is excluded from the Docker build context.** `.dockerignore` now drops
+  `.env`/`.env.*`, so a local secrets file is no longer copied into the build layer.
 
 ## [0.15.0] - 2026-12-15
 

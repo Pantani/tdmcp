@@ -74,6 +74,10 @@ sala:
   de sala de alto contraste, e **`scripts/kinect-environment-diagnostic.cpp`**
   lê RGB/profundidade/IR do Kinect com registro do libfreenect2 para gerar o JSON
   de crop de projeção usado pelo bridge OSC.
+- **`scripts/create-kinect-environment-diagnostic-td.py`** é a alternativa sem
+  build nativo: rode-o dentro do TouchDesigner para montar uma rede de diagnóstico
+  em TD que grava o mesmo `/tmp/kinect_environment_diagnostic.json` que o
+  `--projection-calibration-json` do bridge consome.
 - **`create_test_pattern`** dá à sala um alvo visível antes de projection mapping
   ou calibração.
 - **`create_interactive_projection_mapping`** é o rig de ensaio para movimento de
