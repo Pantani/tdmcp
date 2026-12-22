@@ -2129,19 +2129,29 @@ def _is_within_bridge(target, container_path):
     return target == container_path or target.startswith(container_path + "/")
 
 
+def _path_key_value(key, item):
+    """The string at a path-like key, else None."""
+    if key in _SELF_GUARD_PATH_KEYS and isinstance(item, str):
+        return item
+    return None
+
+
 def _collect_body_paths(value, depth=0):
     """Operator paths named in a request body (shallow walk, path-like keys only)."""
-    found = []
     if depth > 2:
-        return found
+        return []
     if isinstance(value, dict):
-        for key, item in value.items():
-            if isinstance(item, str) and key in _SELF_GUARD_PATH_KEYS:
-                found.append(item)
-            else:
-                found.extend(_collect_body_paths(item, depth + 1))
+        items = value.items()
     elif isinstance(value, (list, tuple)):
-        for item in value:
+        items = [(None, element) for element in value]
+    else:
+        return []
+    found = []
+    for key, item in items:
+        direct = _path_key_value(key, item)
+        if direct is not None:
+            found.append(direct)
+        else:
             found.extend(_collect_body_paths(item, depth + 1))
     return found
 

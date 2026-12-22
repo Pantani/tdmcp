@@ -529,6 +529,29 @@ def _schedule_batch_revert(applied, frames):
         return False
 
 
+def _flash_one(path, color):
+    """Tint one op, remembering its true original colour.
+
+    Returns ``(path, token)`` when the op was flashed, or ``None`` when it is
+    missing or can't take a colour. Reuses the recorded original so stacked
+    flashes revert to the colour before any highlight.
+    """
+    node = op(path)
+    if node is None:
+        return None
+    existing = _NODE_HIGHLIGHT.get(path)
+    original = existing["original"] if existing else _node_color(node)
+    if original is None:
+        return None
+    try:
+        node.color = color
+    except Exception:  # noqa: BLE001
+        return None
+    token = secrets.token_urlsafe(8)
+    _NODE_HIGHLIGHT[path] = {"token": token, "original": original}
+    return (path, token)
+
+
 def _apply_highlight(job):
     """Flash the resolved op(s) in the action-category colour, then revert.
 
@@ -545,20 +568,9 @@ def _apply_highlight(job):
         return
     applied = []
     for path in job["resolved_paths"]:
-        node = op(path)
-        if node is None:
-            continue
-        existing = _NODE_HIGHLIGHT.get(path)
-        original = existing["original"] if existing else _node_color(node)
-        if original is None:
-            continue
-        try:
-            node.color = color
-        except Exception:  # noqa: BLE001
-            continue
-        token = secrets.token_urlsafe(8)
-        _NODE_HIGHLIGHT[path] = {"token": token, "original": original}
-        applied.append((path, token))
+        flashed = _flash_one(path, color)
+        if flashed is not None:
+            applied.append(flashed)
     if not applied:
         highlight.update(status="skipped", reason="no_colourable_target")
         return
