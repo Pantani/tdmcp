@@ -1070,7 +1070,9 @@ def export_package(
     # package_name that collides with the running bridge container would hand us the
     # live COMP, and scrubbing it would strip its runtime DATs' import headers
     # irreversibly. Refuse rather than corrupt the running server.
-    bridge_path = "/%s/%s" % (parent_path.strip("/"), container.strip("/"))
+    bridge_path = "/" + "/".join(
+        seg for seg in (parent_path.strip("/"), container.strip("/")) if seg
+    )
     if getattr(comp, "path", None) == bridge_path:
         raise ValueError(
             "Refusing to export over the live bridge COMP at %s. Choose a "

@@ -1708,6 +1708,32 @@ class SelfGuardTests(unittest.TestCase):
             )
         self.assertEqual(resp["statusCode"], 200)
 
+    def test_binding_to_a_bridge_comp_parameter_is_forbidden(self):
+        # bind_to a parameter ON the bridge COMP itself (dot separator, not slash).
+        body = (
+            '{"controls": [{"name": "X", "type": "toggle", '
+            '"bind_to": ["/project1/tdmcp_bridge.Interactionid"]}]}'
+        )
+        resp = ac.handle(
+            self._req("POST", "/api/nodes/project1/control_panel", data=body),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_binding_to_an_artist_parameter_is_allowed(self):
+        body = (
+            '{"controls": [{"name": "X", "type": "slider", '
+            '"bind_to": ["/project1/noise1.Gain"]}]}'
+        )
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/nodes/project1/control_panel", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
 
 if __name__ == "__main__":
     unittest.main()

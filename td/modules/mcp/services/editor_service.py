@@ -533,14 +533,30 @@ def _restore_record(record):
             pass
 
 
-def _revert_highlight(token, paths):
+def _node_key(node):
+    """A stable identity for the op, independent of its path.
+
+    Keyed by op id so a rename mid-flash — or a different op taking over the old
+    path — can never make one flash restore or clobber the wrong op. Falls back
+    to the op path only when id is unreadable."""
+    try:
+        return ("id", node.id)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return ("path", node.path)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _revert_highlight(token, keys):
     """Restore each op this token still owns; a newer highlight keeps its own."""
-    for path in paths:
-        record = _NODE_HIGHLIGHT.get(path)
+    for key in keys:
+        record = _NODE_HIGHLIGHT.get(key)
         if record is None or record.get("token") != token:
             continue
         _restore_record(record)
-        _NODE_HIGHLIGHT.pop(path, None)
+        _NODE_HIGHLIGHT.pop(key, None)
 
 
 def _schedule_batch_revert(applied, frames):
@@ -552,7 +568,7 @@ def _schedule_batch_revert(applied, frames):
         runner(
             "args[0]()",
             lambda applied=list(applied): [
-                _revert_highlight(token, [path]) for path, token in applied
+                _revert_highlight(token, [key]) for key, token, _ in applied
             ],
             delayFrames=frames,
         )
@@ -564,14 +580,17 @@ def _schedule_batch_revert(applied, frames):
 def _flash_one(path, color):
     """Tint one op, remembering its true original colour.
 
-    Returns ``(path, token)`` when the op was flashed, or ``None`` when it is
-    missing or can't take a colour. Reuses the recorded original so stacked
-    flashes revert to the colour before any highlight.
+    Returns ``(key, token, path)`` when the op was flashed, or ``None`` when it
+    is missing or can't take a colour. Reuses the recorded original so stacked
+    flashes on the same op revert to the colour before any highlight.
     """
     node = op(path)
     if node is None:
         return None
-    existing = _NODE_HIGHLIGHT.get(path)
+    key = _node_key(node)
+    if key is None:
+        return None
+    existing = _NODE_HIGHLIGHT.get(key)
     original = _original_for(existing, _node_color(node))
     if original is None:
         return None
@@ -580,13 +599,14 @@ def _flash_one(path, color):
     except Exception:  # noqa: BLE001
         return None
     token = secrets.token_urlsafe(8)
-    _NODE_HIGHLIGHT[path] = {
+    _NODE_HIGHLIGHT[key] = {
         "token": token,
         "original": original,
         "flash": tuple(color),
         "node": node,
+        "path": path,
     }
-    return (path, token)
+    return (key, token, path)
 
 
 def _apply_highlight(job):
@@ -616,15 +636,15 @@ def _apply_highlight(job):
     if not scheduled:
         # No revert will ever fire (no td.run) — don't strand the ops in the
         # flash colour. Restore now; the follow still succeeded.
-        for path, token in applied:
-            _revert_highlight(token, [path])
+        for key, token, _ in applied:
+            _revert_highlight(token, [key])
     highlight.update(
         status="applied",
         token=None,
         reason=None,
         action=job["action"],
         color=list(color),
-        nodes=[path for path, _ in applied],
+        nodes=[path for _, _, path in applied],
         revert_frames=frames if scheduled else None,
         reverting=bool(scheduled),
     )

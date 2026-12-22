@@ -2131,10 +2131,25 @@ def _bridge_container_path(webserver):
         return None
 
 
+def _op_path(target):
+    """The operator path a target names, dropping any trailing ``.parameter``.
+
+    A control binding is ``<op path>.<Par>`` (e.g. ``/project1/tdmcp_bridge.Active``);
+    operator names never contain a dot, so cutting at the first dot after the last
+    slash yields the op path — letting the guard see a parameter ON the bridge COMP,
+    not only one on a child op."""
+    if not isinstance(target, str):
+        return target
+    slash = target.rfind("/")
+    dot = target.find(".", slash + 1)
+    return target[:dot] if dot != -1 else target
+
+
 def _is_within_bridge(target, container_path):
-    if not isinstance(target, str) or not container_path:
+    op_path = _op_path(target)
+    if not isinstance(op_path, str) or not container_path:
         return False
-    return target == container_path or target.startswith(container_path + "/")
+    return op_path == container_path or op_path.startswith(container_path + "/")
 
 
 def _path_strings(value):

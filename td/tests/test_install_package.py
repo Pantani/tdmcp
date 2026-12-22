@@ -635,6 +635,17 @@ class ExportPackageHardeningTests(unittest.TestCase):
         # It must not have saved (or scrubbed) the live COMP.
         self.assertIsNone(comp.saved_to)
 
+    def test_export_refuses_live_bridge_at_root(self):
+        # A bridge directly under root: parent_path="/" must still resolve to
+        # /tdmcp_bridge (not //tdmcp_bridge) and be refused.
+        comp = _ExportComp("/tdmcp_bridge", readme=_ScrubDat("x"))
+        with tempfile.TemporaryDirectory() as folder:
+            tox = os.path.join(folder, "pkg.tox")
+            with mock.patch.object(install, "build_package", return_value=comp):
+                with self.assertRaises(ValueError):
+                    install.export_package(tox, parent_path="/", container="tdmcp_bridge")
+        self.assertIsNone(comp.saved_to)
+
 
 if __name__ == "__main__":
     unittest.main()

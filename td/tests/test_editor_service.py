@@ -387,8 +387,12 @@ class FollowServiceTests(unittest.TestCase):
 class _ColorNode:
     """A fake op whose colour can be read and written (TD .color is a 3-tuple)."""
 
+    _next_id = 1000
+
     def __init__(self, color=(0.1, 0.2, 0.3)):
         self.color = color
+        self.id = _ColorNode._next_id
+        _ColorNode._next_id += 1
 
 
 class HighlightTests(unittest.TestCase):
@@ -432,7 +436,7 @@ class HighlightTests(unittest.TestCase):
         self.assertEqual(len(self._run_calls), 1)
         self._run_calls[0]()
         self.assertEqual(node.color, (0.1, 0.2, 0.3))
-        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+        self.assertNotIn(("id", node.id), editor_service._NODE_HIGHLIGHT)
 
     def test_disabled_skips(self):
         os.environ["TDMCP_EDITOR_HIGHLIGHT_ENABLED"] = "0"
@@ -478,7 +482,7 @@ class HighlightTests(unittest.TestCase):
         revert()
         # Revert must NOT stomp the newer colour back to the saved original.
         self.assertEqual(node.color, (0.5, 0.6, 0.7))
-        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+        self.assertNotIn(("id", node.id), editor_service._NODE_HIGHLIGHT)
 
     def test_revert_uses_reference_after_rename(self):
         node = _ColorNode(color=(0.1, 0.2, 0.3))
@@ -494,6 +498,24 @@ class HighlightTests(unittest.TestCase):
         self.assertEqual(node.color, (0.1, 0.2, 0.3))
         self.assertEqual(other.color, (0.0, 0.0, 0.0))
 
+    def test_rename_then_new_flash_on_old_path_restores_both(self):
+        # Flash A, "rename" it away, then flash a DIFFERENT op B at the old path
+        # before A reverts. Keying by op id (not path) keeps A's record alive.
+        a = _ColorNode(color=(0.1, 0.2, 0.3))
+        self._nodes["/p/a"] = a
+        editor_service._apply_highlight(self._job("edit", ["/p/a"]))
+        a_revert = self._run_calls[-1]
+        b = _ColorNode(color=(0.4, 0.5, 0.6))
+        self._nodes["/p/a"] = b  # B now occupies A's old path
+        editor_service._apply_highlight(self._job("view", ["/p/a"]))
+        b_revert = self._run_calls[-1]
+        a_revert()
+        b_revert()
+        self.assertEqual(a.color, (0.1, 0.2, 0.3))
+        self.assertEqual(b.color, (0.4, 0.5, 0.6))
+        self.assertNotIn(("id", a.id), editor_service._NODE_HIGHLIGHT)
+        self.assertNotIn(("id", b.id), editor_service._NODE_HIGHLIGHT)
+
     def test_revert_fires_immediately_when_scheduling_unavailable(self):
         # No td.run -> scheduling fails; the op must not be stranded in the flash.
         del editor_service.td.run
@@ -506,7 +528,7 @@ class HighlightTests(unittest.TestCase):
             editor_service.td.run = lambda _c, cb, delayFrames=1: self._run_calls.append(cb)
         self.assertEqual(node.color, (0.1, 0.2, 0.3))
         self.assertFalse(job["highlight"]["reverting"])
-        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+        self.assertNotIn(("id", node.id), editor_service._NODE_HIGHLIGHT)
 
 
 if __name__ == "__main__":
