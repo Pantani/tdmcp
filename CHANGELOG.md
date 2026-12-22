@@ -28,15 +28,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The bridge refuses mutations that target its own component (self-guard).** A
   create/update/delete/method request whose target path is inside the bridge's own COMP
   (e.g. its Web Server DAT) is refused with 403 — the agent cannot rewrite the server it
-  is running on, including via a nested control binding (`bind_to`). Reads are never
-  blocked (read-only POST routes such as `param_modes/batch` pass through), and edits to
-  the artist's own network are unaffected.
+  is running on, including via a nested control binding (`bind_to`) or a `duplicate`
+  whose copy would land inside the bridge (guarded by its effective destination —
+  `parent_path`, else the source's parent). Reads are never blocked (read-only POST
+  routes such as `param_modes/batch` and `editor/visual-parameters/inspect` pass
+  through), and edits to the artist's own network are unaffected.
 - **`.tox` export scrubs dev-machine state.** `export_package` now strips the exporting
   machine's module path (the baked `sys.path.insert` header, the `Modulesdir` par and the
   path printed in the package README) and asserts the bearer token and exec opt-in are
   cleared before saving, so a distributed package never leaks a developer's filesystem
-  path, token, or an exec enable. It refuses to export over the live bridge COMP rather
-  than strip the running server's runtime import headers.
+  path, token, or an exec enable. It refuses to export a package that overlaps the live
+  bridge COMP (equals **or** contains it) rather than strip the running server's runtime
+  import headers.
 
 ### Changed
 
