@@ -981,7 +981,12 @@ export function formatConfigError(err: unknown): string | undefined {
     const lines = err.issues.map((issue) => {
       const key = issue.path[0];
       const name = typeof key === "string" ? names[key] : undefined;
-      const label = name ?? (issue.path.join(".") || "config");
+      // Keep the nested path (and array indices) after a mapped env-var name, so a
+      // failure inside a structured value still points at the failing component —
+      // e.g. "TDMCP_FOO.bar.0" — while a simple scalar stays just "TDMCP_FOO".
+      const nested = issue.path.slice(1);
+      const suffix = nested.length > 0 ? `.${nested.join(".")}` : "";
+      const label = name ? `${name}${suffix}` : issue.path.join(".") || "config";
       return `  ${label}: ${issue.message}`;
     });
     return `Invalid tdmcp configuration:\n${lines.join("\n")}`;

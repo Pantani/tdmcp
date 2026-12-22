@@ -299,11 +299,18 @@ export async function runAsk(argv: string[] = [], deps: AskRuntimeDeps = {}): Pr
       );
     } else {
       stderrLine(`tdmcp ask: ${detail}`);
-      stderrLine(
-        `  Start the local LLM with \`ollama serve\` (or pass --auto-start-ollama), ` +
-          `pull the model with \`ollama pull ${config.llmModel}\`, then retry. ` +
-          "Run `tdmcp doctor` to check LLM readiness.",
-      );
+      if (isLocalOllama(config.llmBaseUrl)) {
+        stderrLine(
+          `  Start the local LLM with \`ollama serve\`, ` +
+            `pull the model with \`ollama pull ${config.llmModel}\`, then retry. ` +
+            "Run `tdmcp doctor` to check LLM readiness.",
+        );
+      } else {
+        stderrLine(
+          "  Check that the configured LLM endpoint (TDMCP_LLM_BASE_URL) is running and " +
+            "reachable, then retry. Run `tdmcp doctor` to check LLM readiness.",
+        );
+      }
     }
     process.exitCode = 3;
     return;

@@ -433,12 +433,32 @@ describe("createVisualCritiqueDependencies — critique identity guard", () => {
   });
 
   it("rejects when the model id returned by the completion is not the exact model", async () => {
-    const ctx = makeCtx({}, {} as TouchDesignerClient, async () => ({
+    // Make the full gate pass (receipt + probe + cache + loopback descriptor) so the
+    // ONLY thing that can reject here is the completion-model check itself. Without
+    // this setup an empty-args receipt would reject on its own, and the test would
+    // still pass even if the model check were deleted.
+    stubProbe();
+    setCache([baseManifest], "modelguard");
+    const args = { fixtureReceiptId: VISUAL_CRITIQUE_FIXTURE_RECEIPT_ID } as VisualCritiqueArgs;
+
+    // Exact completion model → the model check passes and critique resolves.
+    const okCtx = makeCtx({}, {} as TouchDesignerClient, async () => ({
+      text: "{}",
+      model: EXACT_MODEL,
+    }));
+    const okDeps = createVisualCritiqueDependencies(okCtx, "/project1", args);
+    await expect(okDeps.critique(critiqueInput)).resolves.toMatchObject({
+      identity: { model: EXACT_MODEL },
+    });
+
+    // Wrong completion model → only the model check can reject now, so this
+    // assertion specifically detects removal of that check.
+    const badCtx = makeCtx({}, {} as TouchDesignerClient, async () => ({
       text: "{}",
       model: "some-other-model",
     }));
-    const deps = createVisualCritiqueDependencies(ctx, "/project1", {} as VisualCritiqueArgs);
-    await expect(deps.critique(critiqueInput)).rejects.toThrow("vision_unverified");
+    const badDeps = createVisualCritiqueDependencies(badCtx, "/project1", args);
+    await expect(badDeps.critique(critiqueInput)).rejects.toThrow("vision_unverified");
   });
 });
 

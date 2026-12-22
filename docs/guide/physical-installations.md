@@ -72,8 +72,12 @@ Use this order for projectors, depth cameras, MIDI/OSC devices and room sensors:
   reads Kinect RGB/depth/IR plus libfreenect2 registration to produce the
   projection crop JSON used by the OSC bridge.
 - **`scripts/create-kinect-environment-diagnostic-td.py`** is the no-native-build
-  alternative: run it inside TouchDesigner to build an in-TD diagnostic network
-  that writes the same `/tmp/kinect_environment_diagnostic.json` the bridge's
+  *viewer*: run it inside TouchDesigner to build an in-TD network that displays an
+  external diagnostic's output (the `/tmp/kinect_environment_diagnostic.rgba` frame
+  and `/tmp/kinect_environment_diagnostic.json` status). It does **not** produce the
+  calibration JSON — the native `kinect-environment-diagnostic.cpp` helper (or an
+  equivalent external producer) is still required to write the
+  `/tmp/kinect_environment_diagnostic.json` the bridge's
   `--projection-calibration-json` consumes.
 - **`create_test_pattern`** gives the room a visible alignment target before
   projection mapping or calibration.
