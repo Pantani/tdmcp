@@ -1734,6 +1734,49 @@ class SelfGuardTests(unittest.TestCase):
             )
         self.assertEqual(resp["statusCode"], 200)
 
+    def test_duplicate_into_bridge_without_parent_is_forbidden(self):
+        # No parent_path -> duplicate copies into the source's parent (the bridge).
+        body = '{"source_path": "/project1/tdmcp_bridge/webserver"}'
+        resp = ac.handle(
+            self._req("POST", "/api/duplicate", data=body),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_duplicate_of_bridge_op_to_artist_parent_is_allowed(self):
+        body = (
+            '{"source_path": "/project1/tdmcp_bridge/webserver", '
+            '"parent_path": "/project1"}'
+        )
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/duplicate", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_duplicate_of_artist_op_is_allowed(self):
+        body = '{"source_path": "/project1/noise1"}'
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/duplicate", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_readonly_visual_parameter_inspect_on_bridge_is_allowed(self):
+        body = '{"path": "/project1/tdmcp_bridge/webserver"}'
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/editor/visual-parameters/inspect", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
 
 if __name__ == "__main__":
     unittest.main()
