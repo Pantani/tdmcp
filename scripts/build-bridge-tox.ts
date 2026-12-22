@@ -25,7 +25,7 @@
  * here rather than in the headless release workflow.
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TouchDesignerClient } from "../src/td-client/touchDesignerClient.js";
@@ -93,8 +93,22 @@ function parseArgs(args: string[]): BuildToxOptions {
   // for a deliberate mismatch.
   const release = parseReleaseFlag(args);
   const repoZip = get("--repo-zip") ?? `${REPO_ZIP_BASE}/${release ?? `v${packageVersion()}`}.zip`;
+  const out = resolve(get("--out") ?? DEFAULT_OUT);
+  // gh names the release asset after the uploaded file's basename, and the docs
+  // download link + the CI guard both look for the canonical name. So when also
+  // attaching, require that basename — any directory is still fine. This keeps a
+  // custom --out fully supported for local-only builds without --release, and
+  // avoids staging a copy that could clobber a file beside --out.
+  if (release !== undefined && basename(out) !== PACKAGE_ASSET_NAME) {
+    throw new Error(
+      `--release uploads the file under its own basename, but the release asset must be ` +
+        `"${PACKAGE_ASSET_NAME}" (the name the docs link and CI guard use). ` +
+        `Use --out <dir>/${PACKAGE_ASSET_NAME} (any directory works), or drop --release for ` +
+        `a local-only build with a custom name.`,
+    );
+  }
   return {
-    out: resolve(get("--out") ?? DEFAULT_OUT),
+    out,
     repoZip,
     host: get("--host"),
     port,
@@ -190,19 +204,15 @@ function reportSuccess(options: BuildToxOptions): void {
   );
 }
 
-/** Attach the freshly built `.tox` to a GitHub Release with `gh release upload`. */
+/**
+ * Attach the freshly built `.tox` to a GitHub Release with `gh release upload`.
+ * `parseArgs` has already guaranteed `out`'s basename is the canonical asset name,
+ * so gh uploads it under the name the docs link and CI guard expect.
+ */
 function uploadToRelease(release: string, out: string): void {
-  // gh names the asset after the uploaded file's basename, but the docs download
-  // link and the CI guard require the canonical name. When --out used a different
-  // basename, stage a canonical copy beside it and upload that.
-  let asset = out;
-  if (basename(out) !== PACKAGE_ASSET_NAME) {
-    asset = join(dirname(out), PACKAGE_ASSET_NAME);
-    copyFileSync(out, asset);
-  }
-  console.log(`[build:bridge-tox] Attaching ${asset} to release ${release} ...`);
+  console.log(`[build:bridge-tox] Attaching ${out} to release ${release} ...`);
   try {
-    execFileSync("gh", ["release", "upload", release, asset, "--clobber"], {
+    execFileSync("gh", ["release", "upload", release, out, "--clobber"], {
       stdio: "inherit",
     });
   } catch (err) {
@@ -214,7 +224,7 @@ function uploadToRelease(release: string, out: string): void {
         "  Confirm the GitHub CLI is installed and authenticated (`gh auth status`),",
         `  that the release exists, then attach it manually:`,
         "",
-        `       gh release upload ${shellQuote(release)} ${shellQuote(asset)} --clobber`,
+        `       gh release upload ${shellQuote(release)} ${shellQuote(out)} --clobber`,
         "",
       ].join("\n"),
     );
