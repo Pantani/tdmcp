@@ -146,8 +146,17 @@ jobs:
           # the release (the Textport install is a valid fallback); it loudly flags
           # a release that is missing the one-click .tox so it is never silently
           # forgotten, the way v0.15.0 initially was.
-          if gh release view "$GITHUB_REF_NAME" --json assets \
-               -q '.assets[].name' | grep -qx 'tdmcp_bridge_package.tox'; then
+          # Capture the asset list first so a failed query is not mistaken for a
+          # missing asset, and match the canonical name as a fixed, whole-line
+          # string (an unescaped '.' would match any character).
+          if ! assets="$(gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name')"; then
+            echo "::warning title=Bridge .tox check skipped::Could not read release $GITHUB_REF_NAME assets; the drag-and-drop .tox was not verified (non-fatal)."
+            {
+              echo "### ⚠️ Bridge \`.tox\` check skipped"
+              echo ""
+              echo "Could not read release \`$GITHUB_REF_NAME\` assets (\`gh release view\` failed), so the drag-and-drop \`.tox\` was not verified."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif printf '%s\n' "$assets" | grep -Fxq 'tdmcp_bridge_package.tox'; then
             echo "✅ Drag-and-drop bridge \`tdmcp_bridge_package.tox\` is attached." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=Missing bridge .tox::Release $GITHUB_REF_NAME has no tdmcp_bridge_package.tox; users must use the Textport install fallback. Build and attach it locally with TD open: npm run build:bridge-tox -- --release $GITHUB_REF_NAME"

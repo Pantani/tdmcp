@@ -25,8 +25,8 @@
  * here rather than in the headless release workflow.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TouchDesignerClient } from "../src/td-client/touchDesignerClient.js";
 import { TdConnectionError } from "../src/td-client/types.js";
@@ -34,7 +34,14 @@ import { loadConfig, tdBaseUrl } from "../src/utils/config.js";
 import { createLogger } from "../src/utils/logger.js";
 
 const REPO_ZIP_BASE = "https://github.com/Pantani/tdmcp/archive/refs/tags";
-const DEFAULT_OUT = "dist/tdmcp_bridge_package.tox";
+/** The canonical release-asset name the docs link and the CI guard look for. */
+const PACKAGE_ASSET_NAME = "tdmcp_bridge_package.tox";
+const DEFAULT_OUT = `dist/${PACKAGE_ASSET_NAME}`;
+
+/** Single-quote a value for safe copy-paste into a POSIX shell (handles spaces). */
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
 
 interface BuildToxOptions {
   out: string;
@@ -80,14 +87,19 @@ function parseArgs(args: string[]): BuildToxOptions {
     throw new Error(`Invalid --port value "${explicitPort}". Expected 1-65535.`);
   }
 
-  const repoZip = get("--repo-zip") ?? `${REPO_ZIP_BASE}/v${packageVersion()}.zip`;
+  // Pin the embedded bootstrap zip to the release being attached, not this
+  // checkout's version: uploading a v0.14.0 package built from a v0.15.0 checkout
+  // must still fetch v0.14.0 modules. `--repo-zip` remains the explicit override
+  // for a deliberate mismatch.
+  const release = parseReleaseFlag(args);
+  const repoZip = get("--repo-zip") ?? `${REPO_ZIP_BASE}/${release ?? `v${packageVersion()}`}.zip`;
   return {
     out: resolve(get("--out") ?? DEFAULT_OUT),
     repoZip,
     host: get("--host"),
     port,
     token: get("--token"),
-    release: parseReleaseFlag(args),
+    release,
   };
 }
 
@@ -180,9 +192,17 @@ function reportSuccess(options: BuildToxOptions): void {
 
 /** Attach the freshly built `.tox` to a GitHub Release with `gh release upload`. */
 function uploadToRelease(release: string, out: string): void {
-  console.log(`[build:bridge-tox] Attaching ${out} to release ${release} ...`);
+  // gh names the asset after the uploaded file's basename, but the docs download
+  // link and the CI guard require the canonical name. When --out used a different
+  // basename, stage a canonical copy beside it and upload that.
+  let asset = out;
+  if (basename(out) !== PACKAGE_ASSET_NAME) {
+    asset = join(dirname(out), PACKAGE_ASSET_NAME);
+    copyFileSync(out, asset);
+  }
+  console.log(`[build:bridge-tox] Attaching ${asset} to release ${release} ...`);
   try {
-    execFileSync("gh", ["release", "upload", release, out, "--clobber"], {
+    execFileSync("gh", ["release", "upload", release, asset, "--clobber"], {
       stdio: "inherit",
     });
   } catch (err) {
@@ -194,7 +214,7 @@ function uploadToRelease(release: string, out: string): void {
         "  Confirm the GitHub CLI is installed and authenticated (`gh auth status`),",
         `  that the release exists, then attach it manually:`,
         "",
-        `       gh release upload ${release} ${out} --clobber`,
+        `       gh release upload ${shellQuote(release)} ${shellQuote(asset)} --clobber`,
         "",
       ].join("\n"),
     );
@@ -212,7 +232,7 @@ function reportExecDisabled(options: BuildToxOptions): void {
     ? [
         `  Then attach it with:`,
         "",
-        `       gh release upload ${options.release} ${options.out} --clobber`,
+        `       gh release upload ${shellQuote(options.release)} ${shellQuote(options.out)} --clobber`,
         "",
       ]
     : [];
@@ -283,9 +303,11 @@ async function main(): Promise<void> {
     await client.executePythonScript(exportScript(options), true);
   } catch (err) {
     // Exec gated off is an expected, actionable state — not a crash. Surface the
-    // two ways to unblock it instead of a raw stack trace.
+    // two ways to unblock it instead of a raw stack trace. Match the gate's own
+    // message, not any "ALLOW_EXEC" substring: the bridge wraps failures in a
+    // traceback that echoes --out, so a path could otherwise false-match.
     const message = err instanceof Error ? err.message : String(err);
-    if (/ALLOW_EXEC/.test(message)) {
+    if (/Forbidden: arbitrary code execution is disabled/.test(message)) {
       reportExecDisabled(options);
       process.exitCode = 1;
       return;
