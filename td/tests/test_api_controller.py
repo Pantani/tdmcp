@@ -1682,6 +1682,32 @@ class SelfGuardTests(unittest.TestCase):
             )
         self.assertEqual(resp["statusCode"], 200)
 
+    def test_nested_control_binding_to_bridge_is_forbidden(self):
+        # A control-panel create targets the artist's own COMP, but a nested
+        # bind_to writes a bridge parameter's expression — must be refused.
+        body = (
+            '{"controls": [{"name": "Off", "type": "toggle", '
+            '"bind_to": ["/project1/tdmcp_bridge/webserver.active"]}]}'
+        )
+        resp = ac.handle(
+            self._req("POST", "/api/nodes/project1/control_panel", data=body),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_readonly_param_modes_batch_on_bridge_is_allowed(self):
+        # POST /api/param_modes/batch only READS modes; a bridge path in its
+        # body must not trip the mutation guard.
+        body = '{"items": [{"path": "/project1/tdmcp_bridge/webserver"}]}'
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("POST", "/api/param_modes/batch", data=body),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
 
 if __name__ == "__main__":
     unittest.main()

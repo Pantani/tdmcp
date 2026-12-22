@@ -11,6 +11,7 @@ import tempfile
 import types
 import unittest
 import zipfile
+from unittest import mock
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _MODULES = os.path.abspath(os.path.join(_HERE, "..", "modules"))
@@ -587,6 +588,52 @@ class ScrubShipSettingsTests(unittest.TestCase):
         comp = _ScrubComp(par=_ScrubParBag(), children=[inner])
         install._scrub_ship_settings(comp)
         self.assertNotIn("sys.path.insert", inner.children[0].text)
+
+
+class _ExportComp:
+    """A built package COMP fake for export_package: has op()/save()/path/par."""
+
+    def __init__(self, path, readme=None):
+        self.path = path
+        self._readme = readme
+        self.par = _ScrubParBag(Modulesdir="/Users/dev/td/modules", Token="", Allowexec=False)
+        self.children = []
+        self.saved_to = None
+
+    def op(self, name):
+        return self._readme if name == "package_readme" else None
+
+    def save(self, path):
+        self.saved_to = path
+
+
+class ExportPackageHardeningTests(unittest.TestCase):
+    def test_export_regenerates_readme_without_module_path(self):
+        readme = _ScrubDat(
+            install._package_readme_source(
+                9980, "/project1", "tdmcp_bridge", modules_dir="/Users/dev/td/modules"
+            )
+        )
+        self.assertIn("/Users/dev", readme.text)
+        comp = _ExportComp("/project1/tdmcp_bridge_package", readme=readme)
+        with tempfile.TemporaryDirectory() as folder:
+            tox = os.path.join(folder, "pkg.tox")
+            with mock.patch.object(install, "build_package", return_value=comp):
+                install.export_package(tox, modules_dir="/Users/dev/td/modules")
+        self.assertNotIn("/Users/dev", readme.text)
+        self.assertIsNotNone(comp.saved_to)
+
+    def test_export_refuses_to_overwrite_the_live_bridge(self):
+        comp = _ExportComp("/project1/tdmcp_bridge", readme=_ScrubDat("x"))
+        with tempfile.TemporaryDirectory() as folder:
+            tox = os.path.join(folder, "pkg.tox")
+            with mock.patch.object(install, "build_package", return_value=comp):
+                with self.assertRaises(ValueError):
+                    install.export_package(
+                        tox, parent_path="/project1", container="tdmcp_bridge"
+                    )
+        # It must not have saved (or scrubbed) the live COMP.
+        self.assertIsNone(comp.saved_to)
 
 
 if __name__ == "__main__":

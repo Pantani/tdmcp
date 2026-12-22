@@ -496,18 +496,50 @@ def _node_color(node):
     return color if len(color) == 3 else None
 
 
+def _colors_equal(a, b):
+    """True when two colours match within float tolerance (None never matches)."""
+    if a is None or b is None or len(a) != len(b):
+        return False
+    return all(abs(x - y) <= 1e-4 for x, y in zip(a, b))
+
+
+def _original_for(existing, current):
+    """The colour to restore to after a flash.
+
+    Keep the true original only while a prior flash is still showing (current
+    colour still equals that flash). Otherwise the live colour is the new
+    baseline — a fresh op, or one the artist recoloured mid-flash — so we never
+    stomp an `edit_td_node_metadata` colour on revert.
+    """
+    if existing is not None and _colors_equal(current, existing.get("flash")):
+        return existing["original"]
+    return current
+
+
+def _restore_record(record):
+    """Restore one op to its pre-flash colour, by stored reference not path.
+
+    Using the op reference survives a rename during the flash and never
+    recolours a different op that took over the old path. Skips the restore
+    when the artist changed the colour since the flash (current != flash)."""
+    node = record.get("node")
+    if node is None:
+        return
+    current = _node_color(node)
+    if current is not None and _colors_equal(current, record.get("flash")):
+        try:
+            node.color = record["original"]
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _revert_highlight(token, paths):
     """Restore each op this token still owns; a newer highlight keeps its own."""
     for path in paths:
         record = _NODE_HIGHLIGHT.get(path)
         if record is None or record.get("token") != token:
             continue
-        node = op(path)
-        if node is not None:
-            try:
-                node.color = record["original"]
-            except Exception:  # noqa: BLE001
-                pass
+        _restore_record(record)
         _NODE_HIGHLIGHT.pop(path, None)
 
 
@@ -540,7 +572,7 @@ def _flash_one(path, color):
     if node is None:
         return None
     existing = _NODE_HIGHLIGHT.get(path)
-    original = existing["original"] if existing else _node_color(node)
+    original = _original_for(existing, _node_color(node))
     if original is None:
         return None
     try:
@@ -548,7 +580,12 @@ def _flash_one(path, color):
     except Exception:  # noqa: BLE001
         return None
     token = secrets.token_urlsafe(8)
-    _NODE_HIGHLIGHT[path] = {"token": token, "original": original}
+    _NODE_HIGHLIGHT[path] = {
+        "token": token,
+        "original": original,
+        "flash": tuple(color),
+        "node": node,
+    }
     return (path, token)
 
 
@@ -576,6 +613,11 @@ def _apply_highlight(job):
         return
     frames = _highlight_revert_frames()
     scheduled = _schedule_batch_revert(applied, frames)
+    if not scheduled:
+        # No revert will ever fire (no td.run) — don't strand the ops in the
+        # flash colour. Restore now; the follow still succeeded.
+        for path, token in applied:
+            _revert_highlight(token, [path])
     highlight.update(
         status="applied",
         token=None,

@@ -1066,8 +1066,33 @@ def export_package(
         package_parent_path=package_parent_path,
         package_name=package_name,
     )
+    # Never scrub the LIVE bridge: build_package reuses root.op(package_name), so a
+    # package_name that collides with the running bridge container would hand us the
+    # live COMP, and scrubbing it would strip its runtime DATs' import headers
+    # irreversibly. Refuse rather than corrupt the running server.
+    bridge_path = "/%s/%s" % (parent_path.strip("/"), container.strip("/"))
+    if getattr(comp, "path", None) == bridge_path:
+        raise ValueError(
+            "Refusing to export over the live bridge COMP at %s. Choose a "
+            "package_name/package_parent_path distinct from the running bridge "
+            "(parent_path/container)." % bridge_path
+        )
     # Defense in depth: never let dev-machine module paths, a bearer token, or an
-    # exec opt-in bake into the distributed .tox.
+    # exec opt-in bake into the distributed .tox. The README also prints the module
+    # path, so regenerate it path-free (the scrub only strips sys.path headers).
+    readme = comp.op("package_readme")
+    if readme is not None:
+        try:
+            readme.text = _package_readme_source(
+                port,
+                parent_path,
+                container,
+                modules_dir=None,
+                repo_zip=repo_zip,
+                bootstrap_dest=bootstrap_dest,
+            )
+        except Exception:  # noqa: BLE001
+            pass
     _scrub_ship_settings(comp)
     comp.save(tox_path)
     print("[tdmcp] package exported to %s" % tox_path)

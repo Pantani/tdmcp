@@ -468,6 +468,46 @@ class HighlightTests(unittest.TestCase):
         self.assertEqual(job["highlight"]["status"], "skipped")
         self.assertEqual(job["highlight"]["reason"], "no_colourable_target")
 
+    def test_external_colour_edit_during_flash_is_preserved(self):
+        node = _ColorNode(color=(0.1, 0.2, 0.3))
+        self._nodes["/p/a"] = node
+        editor_service._apply_highlight(self._job("edit", ["/p/a"]))
+        revert = self._run_calls[-1]
+        # The artist recolours the op while it is flashing.
+        node.color = (0.5, 0.6, 0.7)
+        revert()
+        # Revert must NOT stomp the newer colour back to the saved original.
+        self.assertEqual(node.color, (0.5, 0.6, 0.7))
+        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+
+    def test_revert_uses_reference_after_rename(self):
+        node = _ColorNode(color=(0.1, 0.2, 0.3))
+        self._nodes["/p/a"] = node
+        editor_service._apply_highlight(self._job("edit", ["/p/a"]))
+        revert = self._run_calls[-1]
+        # Rename during the flash: the old path no longer resolves, and a
+        # different op now occupies it.
+        other = _ColorNode(color=(0.0, 0.0, 0.0))
+        self._nodes["/p/a"] = other
+        revert()
+        # The renamed op (by reference) is restored; the squatter is untouched.
+        self.assertEqual(node.color, (0.1, 0.2, 0.3))
+        self.assertEqual(other.color, (0.0, 0.0, 0.0))
+
+    def test_revert_fires_immediately_when_scheduling_unavailable(self):
+        # No td.run -> scheduling fails; the op must not be stranded in the flash.
+        del editor_service.td.run
+        try:
+            node = _ColorNode(color=(0.1, 0.2, 0.3))
+            self._nodes["/p/a"] = node
+            job = self._job("edit", ["/p/a"])
+            editor_service._apply_highlight(job)
+        finally:
+            editor_service.td.run = lambda _c, cb, delayFrames=1: self._run_calls.append(cb)
+        self.assertEqual(node.color, (0.1, 0.2, 0.3))
+        self.assertFalse(job["highlight"]["reverting"])
+        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+
 
 if __name__ == "__main__":
     unittest.main()

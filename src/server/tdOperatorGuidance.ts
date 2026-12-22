@@ -33,9 +33,9 @@ COMP: a baseCOMP has no connectors until an in* op (inTOP/inCHOP/...) exists ins
 
 MAT: points and particles need a pointspriteMAT — constant/pbr MATs render points invisible. pbrMAT renders black without an environment light and its metallic defaults to 1 (set 0 for non-metal). In glslMAT, guard code with #ifdef TD_VERTEX_SHADER / TD_PIXEL_SHADER and always TDDeform(TDPos()).
 
-DAT: textDAT holds code (set its language), tableDAT holds rows/cols; read cells as op('t')['row','col']. Keep HTTP and heavy work out of execute callbacks — defer with run(delayFrames=1).
+DAT: textDAT holds code (set its language), tableDAT holds rows/cols; read cells as op('t')['row','col']. Keep HTTP and heavy work out of execute callbacks. run(delayFrames=1) only defers the call — it still runs on the main cook thread, so blocking HTTP there stalls cooking; use a threaded/background read or an async TD operator for I/O and reserve run() for short TD-side updates.
 
-GLSL: always wrap color output in TDOutputSwizzle(); omit #version (TD injects it); call texture(), not texture2D(). TOP/MAT uniforms must be declared in the shader; POP uniforms are auto-declared as float (do not redeclare). Use rgba32float for data textures.
+GLSL: always wrap color output in TDOutputSwizzle(); omit #version (TD injects it); call texture(), not texture2D(). TOP/MAT uniforms must be declared in the shader; POP uniforms are auto-declared using their configured type (vec0type — float, vec2, vec3, ...), so do not redeclare them and match the type you read. Use rgba32float for data textures.
 
 Python extensions: pair a textDAT (language python) with ext0object and ext0promote on. ext0object is a constant string such as me.mod("NameEXT").Name(me). Promotion exposes methods — use @property for data — and reinit extensions after editing the code.
 

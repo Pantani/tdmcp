@@ -2104,7 +2104,15 @@ _SELF_GUARD_PATH_KEYS = (
     "target",
     "node",
     "node_path",
+    # Control-panel bindings carry the mutated op path in their value(s),
+    # e.g. {"bind_to": ["/project1/tdmcp_bridge/webserver.active"]}.
+    "bind_to",
+    "bind",
 )
+
+# Read-only POST routes (rest tuples, no /api prefix): a POST here only reads,
+# so a bridge path in its body must NOT be treated as a mutation target.
+_SELF_GUARD_READONLY_POST = frozenset({("param_modes", "batch")})
 
 
 def _bridge_container_path(webserver):
@@ -2129,15 +2137,25 @@ def _is_within_bridge(target, container_path):
     return target == container_path or target.startswith(container_path + "/")
 
 
-def _path_key_value(key, item):
-    """The string at a path-like key, else None."""
-    if key in _SELF_GUARD_PATH_KEYS and isinstance(item, str):
-        return item
-    return None
+def _path_strings(value):
+    """String leaves under a path-like key: the string itself, or those in a list."""
+    if isinstance(value, str):
+        return [value]
+    if not isinstance(value, (list, tuple)):
+        return []
+    found = []
+    for element in value:
+        found.extend(_path_strings(element))
+    return found
 
 
 def _collect_body_paths(value, depth=0):
-    """Operator paths named in a request body (shallow walk, path-like keys only)."""
+    """Operator paths named in a request body (shallow walk, path-like keys only).
+
+    A path-like key collects its string value(s) directly — including a list
+    such as a control's ``bind_to`` — so a nested binding to a bridge op can't
+    slip past the self-guard.
+    """
     if depth > 2:
         return []
     if isinstance(value, dict):
@@ -2148,9 +2166,8 @@ def _collect_body_paths(value, depth=0):
         return []
     found = []
     for key, item in items:
-        direct = _path_key_value(key, item)
-        if direct is not None:
-            found.append(direct)
+        if key in _SELF_GUARD_PATH_KEYS:
+            found.extend(_path_strings(item))
         else:
             found.extend(_collect_body_paths(item, depth + 1))
     return found
@@ -2158,6 +2175,8 @@ def _collect_body_paths(value, depth=0):
 
 def _self_guard_targets(method, rest, body):
     if method not in _SELF_GUARD_METHODS or not rest:
+        return []
+    if method == "POST" and tuple(rest) in _SELF_GUARD_READONLY_POST:
         return []
     targets = []
     if rest[0] == "nodes" and len(rest) >= 2:
