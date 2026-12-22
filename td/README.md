@@ -64,16 +64,23 @@ drag-and-drop flow above. From a clone with TouchDesigner running (bridge instal
 `ALLOW_EXEC` enabled):
 
 ```bash
-npm run build:bridge-tox           # -> dist/tdmcp_bridge_package.tox, tag-pinned to package.json version
+npm run build:bridge-tox                       # -> dist/tdmcp_bridge_package.tox, tag-pinned to package.json version
+npm run build:bridge-tox -- --release v0.15.0  # build AND attach it to that GitHub Release in one step
 ```
 
 It drives `install.export_package(...)` over the bridge's `/api/exec` — so you
 don't touch the Textport either — and prints the exact zip URL the package is
-pinned to. Attach the resulting `.tox` to the GitHub Release for that tag.
+pinned to. With `--release <tag>` (or a bare `--release`, which defaults to
+`v<package.json version>`) it also runs `gh release upload <tag> … --clobber`, so
+the whole maintainer step is one command. CI cannot do this — a `.tox` can only be
+serialized inside a live TD session — so the release workflow instead **warns**
+(in its job summary) when a published release is missing the `.tox`.
 
-Flags: `--out <path>`, `--repo-zip <url>` (override the tag pin), `--host`,
-`--port`, `--token`. If the bridge is offline the command prints the one-line
-`install.export_package(...)` you can paste in the Textport once instead.
+Flags: `--release <tag>`, `--out <path>`, `--repo-zip <url>` (override the tag
+pin), `--host`, `--port`, `--token`. If the bridge is offline the command prints
+the one-line `install.export_package(...)` you can paste in the Textport once
+instead; if the bridge is up but `TDMCP_BRIDGE_ALLOW_EXEC=0`, it points you at the
+`Allow Exec` toggle (or that same Textport one-liner).
 
 ### Make a reusable .tox (drag-and-drop)
 
