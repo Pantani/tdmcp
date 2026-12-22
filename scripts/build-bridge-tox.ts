@@ -209,7 +209,12 @@ function uploadToRelease(release: string, out: string): void {
  */
 function reportExecDisabled(options: BuildToxOptions): void {
   const attach = options.release
-    ? [`  Then attach it with:`, "", `       gh release upload ${options.release} ${options.out} --clobber`, ""]
+    ? [
+        `  Then attach it with:`,
+        "",
+        `       gh release upload ${options.release} ${options.out} --clobber`,
+        "",
+      ]
     : [];
   console.error(
     [
