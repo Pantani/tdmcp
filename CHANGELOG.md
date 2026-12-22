@@ -40,6 +40,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`build:bridge-tox` can attach the drag-and-drop `.tox` in one step.** Passing
+  `--release <tag>` (or a bare `--release`, defaulting to `v<package.json version>`)
+  builds the package and uploads it to that GitHub Release via `gh`, so the one
+  maintainer step CI can't do — a `.tox` can only be serialized inside a live
+  TouchDesigner session — is a single command. When the bridge is up but
+  `TDMCP_BRIDGE_ALLOW_EXEC=0`, it now explains the two ways to unblock the build
+  (the `Allow Exec` toggle or the Textport one-liner) instead of failing with a
+  raw error. The release workflow warns in its job summary when a published
+  release is missing the `.tox`, so the one-click install can't be silently
+  dropped again. With `--release`, the `--out` basename must be the canonical
+  `tdmcp_bridge_package.tox` (any directory is fine) so the uploaded asset always
+  matches the docs link and the CI guard; a custom basename stays allowed for
+  local-only builds without `--release`.
 - **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability
   cycle is marked complete, since v0.15.0 has no breaking change against v0.14.0.
 - **The public docs now cover v0.15.0.** There is a new AI images & video guide (EN/PT),
