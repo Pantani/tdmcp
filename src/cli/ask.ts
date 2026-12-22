@@ -200,6 +200,26 @@ function describeTurnError(message: string, config: LoadedTdmcpConfig): string {
   return `${message} — pull the model with: ollama pull ${config.llmModel}`;
 }
 
+/**
+ * Recovery hint for an unreachable LLM endpoint. Local Ollama gets the
+ * `serve`/`pull` steps; a remote/custom endpoint (which tdmcp never auto-starts)
+ * is pointed at its own service and `TDMCP_LLM_BASE_URL` instead. `tdmcp doctor`
+ * applies to both.
+ */
+function llmUnreachableHint(config: LoadedTdmcpConfig): string {
+  if (isLocalOllama(config.llmBaseUrl)) {
+    return (
+      `  Start the local LLM with \`ollama serve\`, ` +
+      `pull the model with \`ollama pull ${config.llmModel}\`, then retry. ` +
+      "Run `tdmcp doctor` to check LLM readiness."
+    );
+  }
+  return (
+    "  Check that the configured LLM endpoint (TDMCP_LLM_BASE_URL) is running and " +
+    "reachable, then retry. Run `tdmcp doctor` to check LLM readiness."
+  );
+}
+
 export async function runAsk(argv: string[] = [], deps: AskRuntimeDeps = {}): Promise<void> {
   const writeStdout = deps.writeStdout ?? ((chunk: string) => process.stdout.write(chunk));
   const writeStderr = deps.writeStderr ?? ((chunk: string) => process.stderr.write(chunk));
@@ -299,18 +319,7 @@ export async function runAsk(argv: string[] = [], deps: AskRuntimeDeps = {}): Pr
       );
     } else {
       stderrLine(`tdmcp ask: ${detail}`);
-      if (isLocalOllama(config.llmBaseUrl)) {
-        stderrLine(
-          `  Start the local LLM with \`ollama serve\`, ` +
-            `pull the model with \`ollama pull ${config.llmModel}\`, then retry. ` +
-            "Run `tdmcp doctor` to check LLM readiness.",
-        );
-      } else {
-        stderrLine(
-          "  Check that the configured LLM endpoint (TDMCP_LLM_BASE_URL) is running and " +
-            "reachable, then retry. Run `tdmcp doctor` to check LLM readiness.",
-        );
-      }
+      stderrLine(llmUnreachableHint(config));
     }
     process.exitCode = 3;
     return;
