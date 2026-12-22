@@ -10,8 +10,8 @@
 
 ## Prerequisites (check, then remediate or ask)
 
-- **Node.js ≥ 20** on `PATH` — `node -v`. If missing/older, point the user to
-  <https://nodejs.org> and stop until it's present.
+- **Node.js ≥ 22 (22.12+)** on `PATH` — `node -v`. If missing/older, point the user to
+  <https://nodejs.org> and stop until it's present. (`npm run setup` aborts below 22.)
 - **git** on `PATH` — `git --version`.
 - **TouchDesigner** installed (free non-commercial edition is fine). You can
   install and wire everything while TD is closed; Steps 4–5 need it **open**.

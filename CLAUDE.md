@@ -28,7 +28,7 @@ npm run build                # tsc + tsup + copy-assets -> dist/
 # Core PR gates (CI also runs import:bottobot, validate:recipes, build:mcpb, and test:bridge)
 npm run typecheck            # tsc --noEmit
 npm run build
-npm run lint                 # biome check .  (npm run format to auto-fix)
+npm run lint                 # biome check src tests scripts  (npm run format to auto-fix)
 npm test                     # vitest run
 
 npm run dev                  # run the server from TS (tsx src/index.ts), no build

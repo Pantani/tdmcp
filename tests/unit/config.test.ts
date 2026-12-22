@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ConfigSchema,
   describeConfig,
+  formatConfigError,
   listConfigProfiles,
   loadConfig,
   tdBaseUrl,
@@ -368,5 +370,50 @@ describe("describeConfig", () => {
     expect(safe.llmTemperature).toBe(0.2);
     expect(safe.llmCalibrationMode).toBe("enforce");
     expect(safe.llmCalibrationTtlMs).toBe(3_600_000);
+  });
+
+  // Drift guard (quality-audit T2): the SECRET_KEYS denylist is hand-maintained,
+  // so a future secret-looking schema field could silently leak via doctor --json
+  // / agent config dumps. Fail the build the moment such a field is not redacted.
+  it("redacts every schema field whose name looks like a secret", () => {
+    const secretish = Object.keys(ConfigSchema.shape).filter((key) =>
+      /token|key|secret/i.test(key),
+    );
+    expect(secretish.length).toBeGreaterThan(0);
+    const leaked = secretish.filter(
+      (key) =>
+        (describeConfig({ [key]: "SENTINEL-VALUE" } as never) as Record<string, unknown>)[key] !==
+        "***redacted***",
+    );
+    expect(leaked).toEqual([]);
+  });
+});
+
+describe("formatConfigError", () => {
+  it("labels an invalid-env ZodError by its TDMCP_* env var, not the schema key", () => {
+    let caught: unknown;
+    try {
+      loadConfig({ TDMCP_TD_PORT: "not-a-port" });
+    } catch (err) {
+      caught = err;
+    }
+    const message = formatConfigError(caught);
+    expect(message).toBeDefined();
+    expect(message).toContain("Invalid tdmcp configuration");
+    expect(message).toContain("TDMCP_TD_PORT");
+    expect(message).not.toContain("tdPort");
+  });
+
+  it("passes through the profile-not-found message", () => {
+    const err = new Error(
+      'Config profile "club" not found (tdmcp.json). Define it under "profiles" in your config file.',
+    );
+    expect(formatConfigError(err)).toBe(err.message);
+  });
+
+  it("returns undefined for an error it does not recognize", () => {
+    expect(formatConfigError(new Error("boot fail"))).toBeUndefined();
+    expect(formatConfigError("nope")).toBeUndefined();
+    expect(formatConfigError(undefined)).toBeUndefined();
   });
 });
