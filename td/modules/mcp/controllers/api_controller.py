@@ -2112,7 +2112,12 @@ _SELF_GUARD_PATH_KEYS = (
 
 # Read-only POST routes (rest tuples, no /api prefix): a POST here only reads,
 # so a bridge path in its body must NOT be treated as a mutation target.
-_SELF_GUARD_READONLY_POST = frozenset({("param_modes", "batch")})
+_SELF_GUARD_READONLY_POST = frozenset(
+    {
+        ("param_modes", "batch"),
+        ("editor", "visual-parameters", "inspect"),
+    }
+)
 
 
 def _bridge_container_path(webserver):
@@ -2188,6 +2193,27 @@ def _collect_body_paths(value, depth=0):
     return found
 
 
+def _parent_dir(path):
+    """The parent op path of ``path`` (``/a/b/c`` -> ``/a/b``), or ``/`` at the root."""
+    if not isinstance(path, str):
+        return path
+    idx = path.rstrip("/").rfind("/")
+    return path[:idx] if idx > 0 else "/"
+
+
+def _duplicate_dest_target(rest, body):
+    """The effective destination of POST /api/duplicate when no parent_path is set.
+
+    duplicate_service copies into ``parent_path`` or, absent it, the source's own
+    parent — so a bridge source with no parent_path would write a copy INTO the
+    bridge. Guard that derived destination (an explicit parent_path is already
+    collected as a path key)."""
+    if rest != ["duplicate"] or not isinstance(body, dict) or body.get("parent_path"):
+        return None
+    source = body.get("source_path")
+    return _parent_dir(source) if isinstance(source, str) else None
+
+
 def _self_guard_targets(method, rest, body):
     if method not in _SELF_GUARD_METHODS or not rest:
         return []
@@ -2198,6 +2224,9 @@ def _self_guard_targets(method, rest, body):
         # Everything after "nodes" is the target path; a trailing /text|/method
         # suffix only widens containment, never produces a false positive.
         targets.append(_node_path(rest[1:]))
+    dest = _duplicate_dest_target(rest, body)
+    if dest is not None:
+        targets.append(dest)
     targets.extend(_collect_body_paths(body))
     return targets
 

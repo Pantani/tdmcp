@@ -1038,6 +1038,13 @@ def _scrub_ship_settings(comp):
                 pass
 
 
+def _paths_overlap(a, b):
+    """True when two op paths are the same or one is an ancestor of the other."""
+    if not a or not b:
+        return False
+    return a == b or a.startswith(b + "/") or b.startswith(a + "/")
+
+
 def _resolve_build_path(parent_path, name):
     """The op path build_package/run would resolve for ``name`` under ``parent_path``.
 
@@ -1081,15 +1088,17 @@ def export_package(
     # would strip the running server's runtime DAT import headers irreversibly.
     bridge_path = _resolve_build_path(parent_path, container)
     package_path = _resolve_build_path(package_parent_path, package_name)
-    if (
-        bridge_path is not None
-        and package_path is not None
-        and bridge_path == package_path
+    if bridge_path is not None and package_path is not None and _paths_overlap(
+        bridge_path, package_path
     ):
+        # Equality OR containment: the scrub recurses, so a package COMP that
+        # merely CONTAINS the live bridge (e.g. package /project1/pkg holding
+        # /project1/pkg/tdmcp_bridge) would still strip its runtime DAT headers.
         raise ValueError(
-            "Refusing to export over the live bridge COMP at %s. Choose a "
-            "package_name/package_parent_path distinct from the running bridge "
-            "(parent_path/container)." % bridge_path
+            "Refusing to export a package that overlaps the live bridge COMP "
+            "(bridge=%s, package=%s). Choose a package_name/package_parent_path "
+            "that neither equals nor contains the running bridge "
+            "(parent_path/container)." % (bridge_path, package_path)
         )
     comp = build_package(
         port=port,

@@ -683,6 +683,30 @@ class ExportPackageHardeningTests(unittest.TestCase):
                     )
         build.assert_not_called()
 
+    def test_export_refuses_package_that_contains_the_live_bridge(self):
+        # package target /project1/pkg CONTAINS the bridge /project1/pkg/tdmcp_bridge;
+        # the recursive scrub would strip the live bridge's DAT headers.
+        self._install_tree(
+            {
+                "/project1/pkg": _FakeRoot("/project1/pkg"),
+                "/project1": _FakeRoot("/project1"),
+                "/": _FakeRoot("/"),
+            }
+        )
+        build = mock.MagicMock()
+        with tempfile.TemporaryDirectory() as folder:
+            tox = os.path.join(folder, "pkg.tox")
+            with mock.patch.object(install, "build_package", build):
+                with self.assertRaises(ValueError):
+                    install.export_package(
+                        tox,
+                        parent_path="/project1/pkg",
+                        container="tdmcp_bridge",
+                        package_parent_path="/project1",
+                        package_name="pkg",
+                    )
+        build.assert_not_called()
+
     def test_export_refuses_live_bridge_under_root_fallback(self):
         # parent_path doesn't resolve -> run/build_package fall back to the TD
         # root, so both targets become /tdmcp_bridge and must collide.
