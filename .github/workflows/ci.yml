@@ -71,6 +71,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Smoke (offline MCP handshake)
+        run: npm run smoke
+
       - name: Build .mcpb bundle
         run: npm run build:mcpb
 

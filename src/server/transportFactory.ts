@@ -235,6 +235,32 @@ export function httpHostProtectionOptions(
 }
 
 /**
+ * A wildcard HTTP bind (`0.0.0.0` / `::`) turns OFF the Host-header DNS-rebinding
+ * guard (see {@link httpHostProtectionOptions}: `enableDnsRebindingProtection`
+ * becomes false and `allowedHosts` empty). With `httpAuthMode === "none"` nothing
+ * then restricts which network peers can drive the MCP tools — and those tools
+ * proxy to the local TouchDesigner bridge over loopback, so the bridge's own
+ * `TDMCP_BRIDGE_ALLOW_LAN` default-deny never sees a remote caller. Returns a
+ * startup warning to surface in that unauthenticated-wildcard case, or `undefined`
+ * when the bind is either loopback-scoped or authenticated.
+ */
+export function wildcardBindExposureWarning(
+  httpHost: string,
+  authMode: HttpAuthMode,
+): string | undefined {
+  const isWildcard = httpHost === "0.0.0.0" || httpHost === "::";
+  if (!isWildcard || authMode !== "none") return undefined;
+  return (
+    `SECURITY: HTTP transport is bound to ${httpHost} (all network interfaces) with ` +
+    "TDMCP_HTTP_AUTH_MODE=none. A wildcard bind disables the Host-header " +
+    "DNS-rebinding guard, so any peer that can reach this port can drive every MCP " +
+    "tool — and those tools proxy to the local TouchDesigner bridge. Set " +
+    "TDMCP_HTTP_AUTH_MODE=static with TDMCP_HTTP_AUTH_TOKEN, bind " +
+    "TDMCP_HTTP_HOST=127.0.0.1, and/or firewall the port to trusted hosts."
+  );
+}
+
+/**
  * True when a POST carries a Content-Type that is present and not `application/json`
  * — reject with 415. A missing Content-Type is left for the normal flow (the SDK
  * client always sends JSON); non-POST methods are never rejected here.
@@ -543,6 +569,8 @@ async function startHttp(
   const httpHost = config.httpHost ?? "127.0.0.1";
   const authMode = resolveHttpAuthMode(config);
   explicitAuthModeIsValid(config, authMode);
+  const bindWarning = wildcardBindExposureWarning(httpHost, authMode);
+  if (bindWarning) logger.warn(bindWarning);
   const oauth = await createOAuthRuntime(config);
   const hostProtection = oauthHostProtectionOptions(oauth, httpHost, config.httpPort);
   const transports = new Map<string, StreamableHTTPServerTransport>();
@@ -734,8 +762,11 @@ async function startHttp(
   sessionSweep.unref();
 
   // Bind to loopback by default so HTTP isn't unexpectedly exposed. Containers
-  // opt into 0.0.0.0 explicitly through TDMCP_HTTP_HOST; Host/Origin checks and
-  // optional bearer auth remain enforced by the request path above.
+  // opt into 0.0.0.0 explicitly through TDMCP_HTTP_HOST. The loopback-Origin
+  // check and any configured bearer/OAuth auth still run on every request, but a
+  // wildcard bind turns OFF the Host-header DNS-rebinding guard (see
+  // httpHostProtectionOptions); wildcardBindExposureWarning logs a warning above
+  // when that is combined with auth mode "none".
   // Wrap listen() in a Promise so EADDRINUSE (port already bound) surfaces as a
   // clean rejection at startup instead of an unhandled 'error' event that would
   // crash the whole server process the moment listen reports back.

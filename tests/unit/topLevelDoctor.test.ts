@@ -76,4 +76,16 @@ describe("runTopLevelDoctor", () => {
       code: 2,
     });
   });
+
+  it("labels an invalid-env config failure by its TDMCP_* variable (not the schema key)", async () => {
+    const injected = deps();
+    injected.loadConfig = vi.fn(() => loadConfig({ TDMCP_TD_PORT: "not-a-port" }));
+    const result = await runTopLevelDoctor([], injected);
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Invalid tdmcp configuration");
+    expect(result.stderr).toContain("TDMCP_TD_PORT");
+    expect(result.stderr).not.toContain('"path"');
+    expect(result.stderr).not.toContain("tdPort");
+  });
 });

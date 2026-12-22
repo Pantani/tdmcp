@@ -946,6 +946,57 @@ export function loadConfig(
   return ConfigSchema.parse(merged);
 }
 
+/**
+ * Maps each config-schema key back to the environment variable that sets it,
+ * derived from {@link envValues} so the two can never drift. Built once, lazily.
+ */
+let cachedEnvVarByKey: Record<string, string> | undefined;
+function envVarByConfigKey(): Record<string, string> {
+  if (cachedEnvVarByKey) return cachedEnvVarByKey;
+  // envValues reads `env.TDMCP_*` for each key; a proxy that echoes the accessed
+  // property name turns each read into the env-var name itself.
+  const probe = new Proxy(
+    {},
+    { get: (_t, prop) => (typeof prop === "string" ? prop : undefined) },
+  ) as NodeJS.ProcessEnv;
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(envValues(probe))) {
+    if (typeof value === "string") out[key] = value;
+  }
+  cachedEnvVarByKey = out;
+  return out;
+}
+
+/**
+ * Turns a configuration failure into an artist-readable message, or `undefined`
+ * when `err` is not a recognized config error (so the caller can fall back to its
+ * generic handling). Covers the invalid-env `ZodError` from {@link loadConfig} —
+ * each issue labeled by its `TDMCP_*` env var where known, not the internal
+ * schema key — and the "profile not found" error. Pairs with exit code 2
+ * (USAGE/CONFIG) so a config mistake never surfaces as a raw stack trace.
+ */
+export function formatConfigError(err: unknown): string | undefined {
+  if (err instanceof z.ZodError) {
+    const names = envVarByConfigKey();
+    const lines = err.issues.map((issue) => {
+      const key = issue.path[0];
+      const name = typeof key === "string" ? names[key] : undefined;
+      // Keep the nested path (and array indices) after a mapped env-var name, so a
+      // failure inside a structured value still points at the failing component —
+      // e.g. "TDMCP_FOO.bar.0" — while a simple scalar stays just "TDMCP_FOO".
+      const nested = issue.path.slice(1);
+      const suffix = nested.length > 0 ? `.${nested.join(".")}` : "";
+      const label = name ? `${name}${suffix}` : issue.path.join(".") || "config";
+      return `  ${label}: ${issue.message}`;
+    });
+    return `Invalid tdmcp configuration:\n${lines.join("\n")}`;
+  }
+  if (err instanceof Error && /^Config profile ".*" not found/.test(err.message)) {
+    return err.message;
+  }
+  return undefined;
+}
+
 /** Sensitive keys redacted by {@link describeConfig} for safe printing/sharing. */
 const SECRET_KEYS: ReadonlyArray<keyof LoadedTdmcpConfig> = [
   "bridgeToken",

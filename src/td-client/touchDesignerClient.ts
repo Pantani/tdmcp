@@ -296,7 +296,7 @@ async function fetchResponseText(
       );
     }
     throw new TdConnectionError(
-      `Cannot reach TouchDesigner at ${baseUrl}. Make sure TD is running with the tdmcp bridge (WebServer DAT) installed and listening on that port.`,
+      `Cannot reach TouchDesigner at ${baseUrl}. Make sure TD is running with the tdmcp bridge (WebServer DAT) installed and listening on that port. Run \`tdmcp doctor\` to diagnose, or \`tdmcp install-bridge\` to (re)install the bridge.`,
       { cause: err },
     );
   }

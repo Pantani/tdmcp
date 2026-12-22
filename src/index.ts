@@ -1,10 +1,11 @@
+import { ExitCode } from "./cli/exitCodes.js";
 import { runInstallBridge } from "./cli/installBridge.js";
 import { renderMainHelp, resolveMainCompletionCommand } from "./cli/mainHelp.js";
 import { parseServeArgs, renderServeHelp, resolveServeInvocation } from "./cli/serverArgs.js";
 import { isKnownPackageDoctorTarget, isPackageCommand, runPackageCli } from "./packages/cli.js";
 import { createTdmcpServer } from "./server/tdmcpServer.js";
 import { startTransport } from "./server/transportFactory.js";
-import { loadConfig } from "./utils/config.js";
+import { formatConfigError, loadConfig } from "./utils/config.js";
 import { createLogger } from "./utils/logger.js";
 import { getVersion } from "./utils/version.js";
 
@@ -177,4 +178,16 @@ async function main(): Promise<void> {
   }
 }
 
-void main();
+main().catch((err) => {
+  // A config/profile/env mistake is a usage error, not a crash: print the
+  // friendly message and exit 2 (USAGE/CONFIG) instead of a raw stack trace.
+  const configMessage = formatConfigError(err);
+  if (configMessage) {
+    process.stderr.write(`${configMessage}\n`);
+    process.exitCode = ExitCode.Usage;
+    return;
+  }
+  // Genuinely unexpected: keep the stack so real bugs stay debuggable, exit 1.
+  process.stderr.write(`${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`);
+  process.exitCode = 1;
+});
