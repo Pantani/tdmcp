@@ -2092,6 +2092,96 @@ def _attach_started_undo_receipt(data, undo_label, undo_ui, undo_before, started
     )
 
 
+_SELF_GUARD_METHODS = ("POST", "PATCH", "PUT", "DELETE")
+_SELF_GUARD_PATH_KEYS = (
+    "path",
+    "parent_path",
+    "from_path",
+    "to_path",
+    "from",
+    "to",
+    "source",
+    "target",
+    "node",
+    "node_path",
+)
+
+
+def _bridge_container_path(webserver):
+    """The path of the bridge's own COMP (the webserver's parent), or None.
+
+    Mirrors `_bridge_error_log_path`: the API is served by the webserver DAT
+    INSIDE the bridge container, so its parent is the component to protect.
+    Returns None when the webserver isn't threaded (tests, old builds).
+    """
+    if webserver is None:
+        return None
+    try:
+        bridge = webserver.parent()
+        return bridge.path if bridge is not None else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _is_within_bridge(target, container_path):
+    if not isinstance(target, str) or not container_path:
+        return False
+    return target == container_path or target.startswith(container_path + "/")
+
+
+def _collect_body_paths(value, depth=0):
+    """Operator paths named in a request body (shallow walk, path-like keys only)."""
+    found = []
+    if depth > 2:
+        return found
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(item, str) and key in _SELF_GUARD_PATH_KEYS:
+                found.append(item)
+            else:
+                found.extend(_collect_body_paths(item, depth + 1))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            found.extend(_collect_body_paths(item, depth + 1))
+    return found
+
+
+def _self_guard_targets(method, rest, body):
+    if method not in _SELF_GUARD_METHODS or not rest:
+        return []
+    targets = []
+    if rest[0] == "nodes" and len(rest) >= 2:
+        # Everything after "nodes" is the target path; a trailing /text|/method
+        # suffix only widens containment, never produces a false positive.
+        targets.append(_node_path(rest[1:]))
+    targets.extend(_collect_body_paths(body))
+    return targets
+
+
+def _self_guard(method, path, body, webserver):
+    """Refuse a mutating request that targets the bridge's own component (#self-guard).
+
+    The agent must never rewrite, retype or delete the server it is running on
+    (e.g. DELETE /api/nodes/project1/tdmcp_bridge/webserver). Reads are never
+    blocked, and a mutation of the artist's own network is unaffected. A no-op
+    when the bridge container can't be resolved.
+    """
+    if method not in _SELF_GUARD_METHODS:
+        return
+    container_path = _bridge_container_path(webserver)
+    if not container_path:
+        return
+    parts = [p for p in path.split("/") if p]
+    rest = parts[1:] if parts[:1] == ["api"] else parts
+    for target in _self_guard_targets(method, rest, body):
+        if _is_within_bridge(target, container_path):
+            raise _Forbidden(
+                "Forbidden: refusing to modify the tdmcp bridge's own component "
+                "(%s is inside %s). The agent must not rewrite the server it runs "
+                "on." % (target, container_path)
+            )
+
+
 def _dispatch_with_undo(
     method,
     path,
@@ -2100,6 +2190,7 @@ def _dispatch_with_undo(
     webserver,
     operation_principal=None,
 ):
+    _self_guard(method, path, body, webserver)
     undo_label = _undo_label(method, path, body)
     undo_ui = _get_ui() if undo_label is not None else None
     undo_before = _undo_stack_receipt(undo_ui) if undo_ui is not None else None

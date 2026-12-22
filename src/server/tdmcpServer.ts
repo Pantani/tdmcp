@@ -7,6 +7,7 @@ import { registerAllTools } from "../tools/index.js";
 import type { TdmcpConfig } from "../utils/config.js";
 import { getVersion } from "../utils/version.js";
 import { buildToolContext, type ToolContextOverrides } from "./context.js";
+import { TD_OPERATOR_GUIDANCE } from "./tdOperatorGuidance.js";
 
 export const TDMCP_SERVER_INSTRUCTIONS = `tdmcp lets you build visual systems in TouchDesigner.
 
@@ -21,7 +22,9 @@ Workflow:
 
 Token economy: read tools return a lot — scope every read (a parent path, a name filter, specific parameter keys) instead of listing broadly, don't re-list a path you already inspected, and prefer get_preview's sample_grid over a full image when you only need to know whether an output is alive.
 
-The server stays usable even when TouchDesigner is offline; tools return a friendly error in that case.`;
+The server stays usable even when TouchDesigner is offline; tools return a friendly error in that case.
+
+${TD_OPERATOR_GUIDANCE}`;
 
 export type TdmcpServerOverrides = ToolContextOverrides;
 

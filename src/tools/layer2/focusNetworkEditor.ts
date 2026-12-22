@@ -102,7 +102,7 @@ export const registerFocusNetworkEditor: ToolRegistrar = (server, ctx) => {
     {
       title: "Focus the Network Editor",
       description:
-        "Safely follow one same-parent operator group in an existing TouchDesigner Network Editor. Reuses the active/already-owning pane, replaces stale selection, sets an explicit current operator, and returns applied or fail-closed suppression readback. UI-only: it never creates panes or changes project topology, and Perform/headless/disabled states do not steal focus. Smooth colour highlights remain held pending live compare-and-swap proof.",
+        "Safely follow one same-parent operator group in an existing TouchDesigner Network Editor. Reuses the active/already-owning pane, replaces stale selection, sets an explicit current operator, and returns applied or fail-closed suppression readback. UI-only: it never creates panes or changes project topology, and Perform/headless/disabled states do not steal focus. On success it briefly flashes the target op(s) in a colour chosen by `action` (edit=amber, inspect=blue, view=violet, delete=red, create=green, layout=teal), reverting after a few frames so the artist can see what was touched; the readback's `highlight` reports whether the flash applied (disable with TDMCP_EDITOR_HIGHLIGHT_ENABLED=0).",
       inputSchema: focusNetworkEditorSchema.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },

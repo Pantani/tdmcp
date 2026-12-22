@@ -6,6 +6,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Per-family TouchDesigner building guidance in the server instructions.** The MCP
+  `instructions` now carry a compact, family-by-family cheat sheet (core rules, layout,
+  TOP/CHOP/POP/SOP/COMP/MAT/DAT/GLSL, Python extensions, instancing) so an agent that
+  drops to Layer 2/3 primitives gets the non-obvious operator/parameter gotchas up front.
+- **`focus_network_editor` flashes the target op(s) by action.** On a successful follow
+  the editor briefly tints the op(s) in an action-category colour (edit=amber,
+  inspect=blue, view=violet, delete=red, create=green, layout=teal) and reverts after a
+  few frames so the artist can see what the agent touched; the readback's `highlight`
+  reports the outcome. Overlapping flashes are reconciled by a per-op token so a node
+  always reverts to its true original colour. Disable with `TDMCP_EDITOR_HIGHLIGHT_ENABLED=0`.
+- **Structured `valid_values` on an invalid menu parameter.** When `update_td_node_parameters`
+  rejects a fixed-Menu value, the error now carries a machine-readable `valid_values`
+  list (per failing parameter) in its structured content, so an agent self-corrects in
+  one turn instead of parsing the prose message.
+
+### Security
+
+- **The bridge refuses mutations that target its own component (self-guard).** A
+  create/update/delete/method request whose target path is inside the bridge's own COMP
+  (e.g. its Web Server DAT) is refused with 403 — the agent cannot rewrite the server it
+  is running on. Reads and edits to the artist's own network are unaffected.
+- **`.tox` export scrubs dev-machine state.** `export_package` now strips the exporting
+  machine's module path (the baked `sys.path.insert` header and the `Modulesdir` par) and
+  asserts the bearer token and exec opt-in are cleared before saving, so a distributed
+  package never leaks a developer's filesystem path, token, or an exec enable.
+
 ### Changed
 
 - **Roadmap and API stability docs reflect the v0.15.0 release.** The G1 API-stability

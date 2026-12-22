@@ -1601,5 +1601,87 @@ class EditorInsertErrorEnvelopeTests(unittest.TestCase):
         )
 
 
+class _StubBridge:
+    path = "/project1/tdmcp_bridge"
+
+
+class _StubWebserver:
+    def parent(self):
+        return _StubBridge()
+
+
+class SelfGuardTests(unittest.TestCase):
+    """A mutating request must not be able to rewrite the bridge's own component."""
+
+    def tearDown(self):
+        _clear_token_env()
+
+    def _req(self, method, uri, data=None):
+        req = {"method": method, "uri": uri, "Host": "127.0.0.1:9980"}
+        if data is not None:
+            req["data"] = data
+        return req
+
+    def test_delete_of_bridge_internal_op_is_forbidden(self):
+        resp = ac.handle(
+            self._req("DELETE", "/api/nodes/project1/tdmcp_bridge/webserver"),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+        self.assertIn("bridge's own component", resp["data"])
+
+    def test_patch_of_bridge_container_is_forbidden(self):
+        resp = ac.handle(
+            self._req(
+                "PATCH",
+                "/api/nodes/project1/tdmcp_bridge",
+                data='{"parameters": {"Active": false}}',
+            ),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_create_inside_bridge_is_forbidden(self):
+        resp = ac.handle(
+            self._req(
+                "POST",
+                "/api/nodes",
+                data='{"parent_path": "/project1/tdmcp_bridge", "type": "noiseTOP"}',
+            ),
+            {},
+            _StubWebserver(),
+        )
+        self.assertEqual(resp["statusCode"], 403)
+
+    def test_mutation_of_artist_network_is_allowed(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("DELETE", "/api/nodes/project1/noise1"),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_read_of_bridge_op_is_allowed(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("GET", "/api/nodes/project1/tdmcp_bridge/webserver"),
+                {},
+                _StubWebserver(),
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+    def test_no_webserver_is_a_noop_guard(self):
+        with mock.patch.object(ac, "_route", return_value={}):
+            resp = ac.handle(
+                self._req("DELETE", "/api/nodes/project1/tdmcp_bridge/webserver"),
+                {},
+                None,
+            )
+        self.assertEqual(resp["statusCode"], 200)
+
+
 if __name__ == "__main__":
     unittest.main()

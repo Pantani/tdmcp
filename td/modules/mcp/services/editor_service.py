@@ -33,6 +33,25 @@ _JOBS = {}
 _REQUEST_INDEX = {}
 _PANE_GENERATION = {}
 
+# --- Action-category highlight (node colour flash) ---------------------------
+# A completed follow briefly tints the target op(s) in a colour chosen by action
+# category, so the artist sees at a glance what the agent just touched; the
+# colour reverts after a few frames. Best-effort and UI-only — any failure is
+# recorded on the job and never raised. Overlapping highlights are reconciled by
+# a per-op token in `_NODE_HIGHLIGHT`: the newest highlight owns the op, reuses
+# the *true* original colour, and only the owning token reverts it, so stacked
+# flashes can never strand an op in a flash colour. Gate: TDMCP_EDITOR_HIGHLIGHT_ENABLED.
+_HIGHLIGHT_COLORS = {
+    "create": (0.40, 0.90, 0.50),  # green
+    "edit": (1.00, 0.75, 0.20),  # amber
+    "inspect": (0.30, 0.60, 1.00),  # blue
+    "view": (0.60, 0.45, 1.00),  # violet
+    "layout": (0.30, 0.85, 0.80),  # teal
+    "delete": (1.00, 0.35, 0.35),  # red
+}
+_HIGHLIGHT_REVERT_FRAMES = 36
+_NODE_HIGHLIGHT = {}
+
 
 def _now():
     return time.monotonic()
@@ -454,12 +473,119 @@ def _write_viewport(pane, viewport):
     return True
 
 
+def _highlight_enabled():
+    value = os.getenv("TDMCP_EDITOR_HIGHLIGHT_ENABLED", "1").strip().lower()
+    return value not in _FALSE_VALUES
+
+
+def _highlight_revert_frames():
+    raw = os.getenv("TDMCP_EDITOR_HIGHLIGHT_FRAMES")
+    try:
+        frames = int(raw) if raw else _HIGHLIGHT_REVERT_FRAMES
+    except (TypeError, ValueError):
+        return _HIGHLIGHT_REVERT_FRAMES
+    return max(1, min(600, frames))
+
+
+def _node_color(node):
+    """Return the op's current colour as a 3-float tuple, or None if unreadable."""
+    try:
+        color = tuple(float(component) for component in node.color)
+    except Exception:  # noqa: BLE001
+        return None
+    return color if len(color) == 3 else None
+
+
+def _revert_highlight(token, paths):
+    """Restore each op this token still owns; a newer highlight keeps its own."""
+    for path in paths:
+        record = _NODE_HIGHLIGHT.get(path)
+        if record is None or record.get("token") != token:
+            continue
+        node = op(path)
+        if node is not None:
+            try:
+                node.color = record["original"]
+            except Exception:  # noqa: BLE001
+                pass
+        _NODE_HIGHLIGHT.pop(path, None)
+
+
+def _schedule_batch_revert(applied, frames):
+    """Schedule the delayed revert of this highlight batch, one op per token."""
+    runner = getattr(td, "run", None)
+    if not callable(runner):
+        return False
+    try:
+        runner(
+            "args[0]()",
+            lambda applied=list(applied): [
+                _revert_highlight(token, [path]) for path, token in applied
+            ],
+            delayFrames=frames,
+        )
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _apply_highlight(job):
+    """Flash the resolved op(s) in the action-category colour, then revert.
+
+    Records the outcome on ``job['highlight']`` and never raises: a highlight
+    failure must not fail an otherwise-applied follow.
+    """
+    highlight = job["highlight"]
+    if not _highlight_enabled():
+        highlight.update(status="skipped", reason="highlight_disabled")
+        return
+    color = _HIGHLIGHT_COLORS.get(job["action"])
+    if color is None:
+        highlight.update(status="skipped", reason="no_colour_for_action")
+        return
+    applied = []
+    for path in job["resolved_paths"]:
+        node = op(path)
+        if node is None:
+            continue
+        existing = _NODE_HIGHLIGHT.get(path)
+        original = existing["original"] if existing else _node_color(node)
+        if original is None:
+            continue
+        try:
+            node.color = color
+        except Exception:  # noqa: BLE001
+            continue
+        token = secrets.token_urlsafe(8)
+        _NODE_HIGHLIGHT[path] = {"token": token, "original": original}
+        applied.append((path, token))
+    if not applied:
+        highlight.update(status="skipped", reason="no_colourable_target")
+        return
+    frames = _highlight_revert_frames()
+    scheduled = _schedule_batch_revert(applied, frames)
+    highlight.update(
+        status="applied",
+        token=None,
+        reason=None,
+        action=job["action"],
+        color=list(color),
+        nodes=[path for path, _ in applied],
+        revert_frames=frames if scheduled else None,
+        reverting=bool(scheduled),
+    )
+
+
 def _complete_job(job, pane):
     job["final"] = _snapshot(pane)
     if not _validate_final(job, job["_parent_path"]):
         raise RuntimeError("final Network Editor readback did not match the request")
     job["focused"] = list(job["resolved_paths"])
     _finish(job, "applied")
+    try:
+        _apply_highlight(job)
+    except Exception:  # noqa: BLE001
+        job["highlight"].update(status="failed", reason="highlight_error")
 
 
 def _schedule_callback(callback, job, warning):

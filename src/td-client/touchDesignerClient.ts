@@ -73,6 +73,7 @@ import {
   OpTypesSchema,
   PackageNamespaceApplyResultSchema,
   PackageNamespacePlanSchema,
+  ParameterApplyErrorDetailsSchema,
   ParameterMenuSchema,
   ParameterSearchResultSchema,
   ParamModesBatchSchema,
@@ -1811,7 +1812,17 @@ export class TouchDesignerClient {
   }
 
   updateNodeParameters(path: string, parameters: Record<string, unknown>) {
-    return this.request("PATCH", `/api/nodes/${segment(path)}`, NodeDetailSchema, { parameters });
+    return this.request(
+      "PATCH",
+      `/api/nodes/${segment(path)}`,
+      NodeDetailSchema,
+      { parameters },
+      undefined,
+      undefined,
+      true,
+      undefined,
+      ParameterApplyErrorDetailsSchema,
+    );
   }
 
   executePythonScript(

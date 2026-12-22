@@ -533,5 +533,61 @@ class InstallPackageHelperTests(unittest.TestCase):
             install.export_palette_package(package_name="../show_bridge")
 
 
+class _ScrubPar:
+    def __init__(self, val):
+        self.val = val
+
+
+class _ScrubParBag:
+    def __init__(self, **pars):
+        for name, value in pars.items():
+            setattr(self, name, _ScrubPar(value))
+
+
+class _ScrubDat:
+    def __init__(self, text):
+        self.text = text
+
+
+class _ScrubComp:
+    """A COMP whose `children` is a list, matching real TD (not the dict fake)."""
+
+    def __init__(self, par=None, children=None):
+        self.par = par
+        self.children = children or []
+
+
+class ScrubShipSettingsTests(unittest.TestCase):
+    def test_strip_header_removes_dev_syspath_block(self):
+        text = install._callbacks_source("/Users/dev/td/modules")
+        self.assertIn("sys.path.insert", text)
+        cleaned = install._strip_syspath_header(text)
+        self.assertNotIn("sys.path.insert", cleaned)
+        self.assertTrue(cleaned.startswith("def onHTTPRequest"))
+
+    def test_strip_header_is_noop_without_header(self):
+        text = install._callbacks_source(None)
+        self.assertEqual(install._strip_syspath_header(text), text)
+
+    def test_scrub_clears_dev_pars_and_dat_headers(self):
+        bag = _ScrubParBag(
+            Modulesdir="/Users/dev/td/modules", Token="secret-token", Allowexec=True
+        )
+        dat = _ScrubDat(install._callbacks_source("/Users/dev/td/modules"))
+        comp = _ScrubComp(par=bag, children=[dat])
+        install._scrub_ship_settings(comp)
+        self.assertEqual(bag.Modulesdir.val, "")
+        self.assertEqual(bag.Token.val, "")
+        self.assertIs(bag.Allowexec.val, False)
+        self.assertNotIn("sys.path.insert", dat.text)
+        self.assertNotIn("/Users/dev", dat.text)
+
+    def test_scrub_strips_header_in_nested_dat(self):
+        inner = _ScrubComp(children=[_ScrubDat(install._callbacks_source("/x/y"))])
+        comp = _ScrubComp(par=_ScrubParBag(), children=[inner])
+        install._scrub_ship_settings(comp)
+        self.assertNotIn("sys.path.insert", inner.children[0].text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -384,5 +384,90 @@ class FollowServiceTests(unittest.TestCase):
             editor_service.start_follow(["/x"], request_id="too-short")
 
 
+class _ColorNode:
+    """A fake op whose colour can be read and written (TD .color is a 3-tuple)."""
+
+    def __init__(self, color=(0.1, 0.2, 0.3)):
+        self.color = color
+
+
+class HighlightTests(unittest.TestCase):
+    def setUp(self):
+        editor_service._NODE_HIGHLIGHT.clear()
+        self._nodes = {}
+        self._run_calls = []
+        self._orig_op = editor_service.op
+        editor_service.op = lambda path: self._nodes.get(path)
+        self._orig_run = getattr(editor_service.td, "run", None)
+        # Capture scheduled reverts instead of firing them, so the test drives timing.
+        editor_service.td.run = lambda _code, cb, delayFrames=1: self._run_calls.append(cb)
+        os.environ.pop("TDMCP_EDITOR_HIGHLIGHT_ENABLED", None)
+
+    def tearDown(self):
+        editor_service.op = self._orig_op
+        if self._orig_run is None:
+            if hasattr(editor_service.td, "run"):
+                del editor_service.td.run
+        else:
+            editor_service.td.run = self._orig_run
+        editor_service._NODE_HIGHLIGHT.clear()
+
+    def _job(self, action, paths):
+        return {
+            "action": action,
+            "resolved_paths": list(paths),
+            "highlight": {"status": "held", "token": None, "reason": "x"},
+        }
+
+    def test_flash_sets_category_colour_and_reverts(self):
+        node = _ColorNode(color=(0.1, 0.2, 0.3))
+        self._nodes["/p/a"] = node
+        job = self._job("edit", ["/p/a"])
+        editor_service._apply_highlight(job)
+        self.assertEqual(job["highlight"]["status"], "applied")
+        self.assertEqual(node.color, editor_service._HIGHLIGHT_COLORS["edit"])
+        self.assertEqual(job["highlight"]["nodes"], ["/p/a"])
+        self.assertTrue(job["highlight"]["reverting"])
+        # Fire the scheduled revert: colour returns to the true original.
+        self.assertEqual(len(self._run_calls), 1)
+        self._run_calls[0]()
+        self.assertEqual(node.color, (0.1, 0.2, 0.3))
+        self.assertNotIn("/p/a", editor_service._NODE_HIGHLIGHT)
+
+    def test_disabled_skips(self):
+        os.environ["TDMCP_EDITOR_HIGHLIGHT_ENABLED"] = "0"
+        try:
+            node = _ColorNode()
+            self._nodes["/p/a"] = node
+            job = self._job("edit", ["/p/a"])
+            editor_service._apply_highlight(job)
+        finally:
+            os.environ.pop("TDMCP_EDITOR_HIGHLIGHT_ENABLED", None)
+        self.assertEqual(job["highlight"]["status"], "skipped")
+        self.assertEqual(node.color, (0.1, 0.2, 0.3))
+
+    def test_restacked_highlight_reverts_to_true_original(self):
+        node = _ColorNode(color=(0.9, 0.9, 0.9))
+        self._nodes["/p/a"] = node
+        # First flash (view), then a second flash (delete) before the first reverts.
+        editor_service._apply_highlight(self._job("view", ["/p/a"]))
+        first_revert = self._run_calls[-1]
+        editor_service._apply_highlight(self._job("delete", ["/p/a"]))
+        second_revert = self._run_calls[-1]
+        self.assertEqual(node.color, editor_service._HIGHLIGHT_COLORS["delete"])
+        # The stale first revert must NOT touch the op (a newer token owns it).
+        first_revert()
+        self.assertEqual(node.color, editor_service._HIGHLIGHT_COLORS["delete"])
+        # The owning revert restores the true original, not the stacked flash.
+        second_revert()
+        self.assertEqual(node.color, (0.9, 0.9, 0.9))
+
+    def test_missing_target_is_skipped_not_failed(self):
+        job = self._job("view", ["/does/not/exist"])
+        editor_service._apply_highlight(job)
+        self.assertEqual(job["highlight"]["status"], "skipped")
+        self.assertEqual(job["highlight"]["reason"], "no_colourable_target")
+
+
 if __name__ == "__main__":
     unittest.main()

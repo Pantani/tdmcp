@@ -980,6 +980,64 @@ def export(
     )
 
 
+def _strip_syspath_header(text):
+    """Remove a baked `sys.path.insert(0, '<dev path>')` header from DAT text.
+
+    The install/package callbacks prepend this block when built with an explicit
+    `modules_dir`, which encodes the EXPORTING machine's absolute path — useless
+    and leaky on any other machine. Matches only the exact generated shape.
+    """
+    if not isinstance(text, str):
+        return text
+    import re
+
+    pattern = re.compile(
+        r"^import sys\nif .+ not in sys\.path:\n    sys\.path\.insert\(0, .+\)\n\n"
+    )
+    return pattern.sub("", text, count=1)
+
+
+def _clear_ship_par(node, name, value):
+    par = getattr(getattr(node, "par", None), name, None)
+    if par is None:
+        return
+    try:
+        par.val = value
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _iter_descendant_dats(node, depth=0):
+    if depth > 3:
+        return
+    for child in getattr(node, "children", None) or []:
+        yield child
+        for nested in _iter_descendant_dats(child, depth + 1):
+            yield nested
+
+
+def _scrub_ship_settings(comp):
+    """Strip dev-machine state from a COMP before it is saved for distribution.
+
+    A shipped .tox must never carry the exporting machine's module path, bearer
+    token, or an exec opt-in. The default export path already passes
+    modules_dir=None and writes Token=''/Allowexec=False, so this is defense in
+    depth that also covers a dev who exports with an explicit modules_dir. Safe
+    only on a freshly built package COMP (never the live running bridge, whose
+    callbacks need their import header) — call it just before `comp.save`.
+    """
+    _clear_ship_par(comp, "Modulesdir", "")
+    _clear_ship_par(comp, "Token", "")
+    _clear_ship_par(comp, "Allowexec", False)
+    for dat in _iter_descendant_dats(comp):
+        text = getattr(dat, "text", None)
+        if isinstance(text, str) and "sys.path.insert" in text:
+            try:
+                dat.text = _strip_syspath_header(text)
+            except Exception:  # noqa: BLE001
+                pass
+
+
 def export_package(
     path,
     port=9980,
@@ -1008,6 +1066,9 @@ def export_package(
         package_parent_path=package_parent_path,
         package_name=package_name,
     )
+    # Defense in depth: never let dev-machine module paths, a bearer token, or an
+    # exec opt-in bake into the distributed .tox.
+    _scrub_ship_settings(comp)
     comp.save(tox_path)
     print("[tdmcp] package exported to %s" % tox_path)
     return comp

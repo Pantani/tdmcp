@@ -13,4 +13,12 @@ describe("MCP server editor-context instructions", () => {
     expect(TDMCP_SERVER_INSTRUCTIONS).toContain("do not receive project context");
     expect(TDMCP_SERVER_INSTRUCTIONS).not.toContain("automatically inject");
   });
+
+  it("includes per-family TouchDesigner building guidance", () => {
+    expect(TDMCP_SERVER_INSTRUCTIONS).toContain("Building in TouchDesigner");
+    expect(TDMCP_SERVER_INSTRUCTIONS).toContain("lag1/lag2, not lag");
+    expect(TDMCP_SERVER_INSTRUCTIONS).toContain("TDOutputSwizzle()");
+    expect(TDMCP_SERVER_INSTRUCTIONS).toContain("prefer POPs over SOPs");
+    expect(TDMCP_SERVER_INSTRUCTIONS).toContain("End every processing chain in a null");
+  });
 });

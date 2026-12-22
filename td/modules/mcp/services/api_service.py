@@ -181,35 +181,70 @@ def menu_value_error(par, value):
     return "%r is not a valid menu value (valid: %s)" % (value, ", ".join(names))
 
 
+def menu_valid_values(par):
+    """The valid Menu names for `par`, or None when it is not a fixed Menu.
+
+    Companion to `menu_value_error`: the human message already lists the valid
+    entries in prose, but a caller (the MCP tool) can surface this list as a
+    structured `valid_values` array so an agent self-corrects in one turn instead
+    of parsing the sentence. `StrMenu` accepts arbitrary strings, so it is never
+    restricted and returns None here.
+    """
+    if getattr(par, "style", None) != "Menu":
+        return None
+    names = list(getattr(par, "menuNames", None) or [])
+    return names or None
+
+
+class ParameterApplyError(ValueError):
+    """A parameter set failed. `report` carries structured per-parameter details
+    (code, failures with optional `valid_values`, applied names) which the
+    controller serializes into the error envelope's `details` field.
+    """
+
+    def __init__(self, message, report):
+        super().__init__(message)
+        self.report = report
+
+
 def _apply_one_param(node, key, value):
-    """Set one parameter; return None on success or a human error reason."""
+    """Set one parameter; return (reason, valid_values).
+
+    reason is None on success, else a human error string. valid_values is the
+    restricted Menu's valid entries when the failure was an invalid menu value,
+    else None.
+    """
     par = getattr(node.par, key, None)
     if par is None:
-        return "unknown parameter name"
+        return "unknown parameter name", None
     menu_err = menu_value_error(par, value)
     if menu_err is not None:
-        return menu_err
+        return menu_err, menu_valid_values(par)
     try:
         par.val = value
     except Exception as exc:  # noqa: BLE001
-        return "could not set value (%s)" % exc
-    return None
+        return "could not set value (%s)" % exc, None
+    return None, None
 
 
 def apply_parameters(node, parameters):
     """Apply {name: value} params; return (applied_names, failures).
 
     `failures` is a list of {"name", "reason"} — an unknown name, an invalid Menu
-    value (would otherwise be silently coerced), or a set that raised. Good params
-    are applied even when a sibling fails, so the caller can report per-param.
+    value (would otherwise be silently coerced), or a set that raised. A menu
+    failure also carries a `valid_values` list. Good params are applied even when
+    a sibling fails, so the caller can report per-param.
     """
     applied, failures = [], []
     for key, value in (parameters or {}).items():
-        reason = _apply_one_param(node, key, value)
+        reason, valid_values = _apply_one_param(node, key, value)
         if reason is None:
             applied.append(key)
         else:
-            failures.append({"name": key, "reason": reason})
+            failure = {"name": key, "reason": reason}
+            if valid_values:
+                failure["valid_values"] = valid_values
+            failures.append(failure)
     return applied, failures
 
 
@@ -569,13 +604,20 @@ def update_parameters(path, parameters):
         )
     applied, failures = apply_parameters(node, params)
     if failures:
-        details = "; ".join(
-            "%s (%s)" % (f["name"], f["reason"])
-            for f in sorted(failures, key=lambda f: f["name"])
-        )
-        raise ValueError(
+        ordered = sorted(failures, key=lambda f: f["name"])
+        details = "; ".join("%s (%s)" % (f["name"], f["reason"]) for f in ordered)
+        report = {
+            "code": "invalid_parameter_value",
+            "applied": sorted(applied),
+            "failures": [
+                {k: f[k] for k in ("name", "reason", "valid_values") if k in f}
+                for f in ordered
+            ],
+        }
+        raise ParameterApplyError(
             "Could not set parameter(s) on %s (%s): %s. Applied: %s."
-            % (path, op_type(node), details, ", ".join(sorted(applied)) or "none")
+            % (path, op_type(node), details, ", ".join(sorted(applied)) or "none"),
+            report,
         )
     return node_detail(node)
 

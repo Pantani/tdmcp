@@ -349,10 +349,19 @@ export const EditorFocusSchema = z
       .optional(),
     highlight: z
       .object({
-        status: z.literal("held"),
-        token: z.null(),
-        reason: z.string(),
+        // "held" is the pre-flash reserved state; a completed follow sets
+        // "applied" (op(s) flashed in the action colour, reverting after
+        // revert_frames) or "skipped"/"failed" with a reason.
+        status: z.enum(["held", "applied", "skipped", "failed"]),
+        token: z.string().nullable().optional(),
+        reason: z.string().nullable().optional(),
+        action: z.enum(["create", "edit", "inspect", "view", "layout", "delete"]).optional(),
+        color: z.array(z.number()).optional(),
+        nodes: z.array(z.string()).optional(),
+        revert_frames: z.number().nullable().optional(),
+        reverting: z.boolean().optional(),
       })
+      .passthrough()
       .optional(),
     warnings: z.array(z.string()).default([]),
     undo_label: z.null().optional(),
@@ -1621,3 +1630,26 @@ export const CustomParamsSchema = z.object({
   fatal: z.string().optional(),
 });
 export type TdCustomParams = z.infer<typeof CustomParamsSchema>;
+
+/**
+ * Structured `error.details` for a failed parameter set. The bridge raises this
+ * (api_service.ParameterApplyError) when one or more parameters fail — notably an
+ * invalid fixed-Menu value, which carries its `valid_values` so an agent can
+ * self-correct in one turn instead of re-reading the prose message.
+ */
+export const ParameterApplyErrorDetailsSchema = z
+  .object({
+    code: z.string().optional(),
+    applied: z.array(z.string()).optional(),
+    failures: z
+      .array(
+        z.object({
+          name: z.string(),
+          reason: z.string(),
+          valid_values: z.array(z.string()).optional(),
+        }),
+      )
+      .default([]),
+  })
+  .passthrough();
+export type ParameterApplyErrorDetails = z.infer<typeof ParameterApplyErrorDetailsSchema>;

@@ -205,6 +205,47 @@ describe("layer 3 tool handlers", () => {
     expect(textOf(result)).toContain("/project1/noise1");
   });
 
+  it("update_td_node_parameters surfaces structured valid_values on an invalid menu value", async () => {
+    server.use(
+      http.patch(`${TD_BASE}/api/nodes/:seg`, () =>
+        HttpResponse.json(
+          {
+            ok: false,
+            error: {
+              code: "invalid_parameter_value",
+              message:
+                "Could not set parameter(s) on /project1/cam1 (cameraCOMP): projection ('orthographic' is not a valid menu value (valid: ortho, perspective)). Applied: none.",
+              details: {
+                code: "invalid_parameter_value",
+                applied: [],
+                failures: [
+                  {
+                    name: "projection",
+                    reason: "'orthographic' is not a valid menu value (valid: ortho, perspective)",
+                    valid_values: ["ortho", "perspective"],
+                  },
+                ],
+              },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const result = await updateTdNodeParametersImpl(makeCtx(), {
+      path: "/project1/cam1",
+      parameters: { projection: "orthographic" },
+    });
+    expect(result.isError).toBe(true);
+    const details = (
+      result.structuredContent as {
+        error?: { details?: { failures?: { name: string; valid_values?: string[] }[] } };
+      }
+    ).error?.details;
+    expect(details?.failures?.[0]?.name).toBe("projection");
+    expect(details?.failures?.[0]?.valid_values).toEqual(["ortho", "perspective"]);
+  });
+
   it("update_td_node_parameters inspects and rejects executable targets before mutation in raw-off mode", async () => {
     let patchCalls = 0;
     server.use(
