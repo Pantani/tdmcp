@@ -15,7 +15,7 @@ config stay simple. Every variable is optional and has a sensible default.
 | `TDMCP_TD_HOST` | `127.0.0.1` | TouchDesigner bridge host. |
 | `TDMCP_TD_PORT` | `9980` | Web Server DAT port. |
 | `TDMCP_TRANSPORT` | `stdio` | MCP transport: `stdio` (default) or `http` (Streamable HTTP). |
-| `TDMCP_HTTP_HOST` | `127.0.0.1` | Bind host for the HTTP transport. Keep loopback for local runs; the Docker image explicitly uses `0.0.0.0` so its published port is reachable. |
+| `TDMCP_HTTP_HOST` | `127.0.0.1` | Bind host for the HTTP transport. Keep loopback for local runs; the Docker image explicitly uses `0.0.0.0` so its published port is reachable. A wildcard bind (`0.0.0.0` or `::`) with no HTTP auth lets any machine that reaches the port drive every tool; after v0.15.0 the server logs a security warning at startup in that case. |
 | `TDMCP_HTTP_PORT` | `3939` | Port for the HTTP transport (when `TDMCP_TRANSPORT=http`). |
 | `TDMCP_HTTP_AUTH_MODE` | `auto` | HTTP authentication: `auto`, `none`, `static`, `oauth`, or explicit migration mode `hybrid`. `auto` preserves compatibility by selecting `static` only when `TDMCP_HTTP_AUTH_TOKEN` is set; it never enables OAuth implicitly. Invalid combinations fail startup. See [OAuth, PKCE & TD consent](/guide/oauth-pkce). |
 | `TDMCP_HTTP_AUTH_TOKEN` | _(unset)_ | Legacy pre-shared bearer for `static` or `hybrid` HTTP auth. This is not an OAuth token and is separate from `TDMCP_BRIDGE_TOKEN`. Pure `oauth` mode refuses it rather than silently downgrading. |
@@ -145,6 +145,8 @@ depth — they are enforced bridge-side, even for direct network callers. See
 | `TDMCP_BRIDGE_ALLOW_EXEC` | _(unset)_ | Optional bridge-side opt-in. Set to `1`/`true`/`on` in TouchDesigner's environment to allow arbitrary-code endpoints (`/api/exec`, node `method`). A bridge token doesn't enable them by itself. Leave unset for the safer default; structured endpoints keep working. |
 | `TDMCP_BRIDGE_TOKEN` | _(unset)_ | Shared bearer token; must match the server's value to authorize requests. |
 | `TDMCP_EDITOR_FOLLOW_ENABLED` | `1` | Set to `0`/`false`/`off` to suppress action-aware Network Editor follow jobs without changing MCP tool exposure. Suppression is typed and does not move the UI. |
+| `TDMCP_EDITOR_HIGHLIGHT_ENABLED` | `1` | Added after v0.15.0. Set to `0`/`false`/`off` to stop the brief colour flash on the nodes a follow touches. |
+| `TDMCP_EDITOR_HIGHLIGHT_FRAMES` | `36` | Added after v0.15.0. Frames before a flashed node returns to its own colour, clamped to `1..600`. |
 | `TDMCP_TOX_PORTABLE_ENABLED` | build-aware | When unset, portable export is enabled only on the live-proven 2025.32820 build. Set false to disable it; set true only after separately validating the current TD build's DAT/external-TOX snapshot and restoration behavior. |
 
 ## Example: MCP client config

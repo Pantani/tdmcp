@@ -165,8 +165,14 @@ the machine TD runs on:
   `TDMCP_BRIDGE_ALLOW_EXEC=1` is explicitly set in TouchDesigner's environment;
   `TDMCP_BRIDGE_TOKEN` authenticates requests but does not enable exec by itself.
   Structured endpoints keep working.
-- The MCP server binds to loopback (`127.0.0.1`) for both transports and enables
-  DNS-rebinding protection on HTTP.
+- **The bridge refuses changes to its own component** (after v0.15.0). Creating, editing,
+  deleting or duplicating anything inside the bridge COMP returns HTTP `403`. Reads and
+  the rest of the project are unaffected. With exec enabled a script can still change it,
+  so this doesn't replace keeping `TDMCP_BRIDGE_ALLOW_EXEC` off.
+- By default the MCP server's HTTP transport binds to loopback (`127.0.0.1`) with
+  DNS-rebinding protection. `TDMCP_HTTP_HOST=0.0.0.0` or `::` turns that protection off,
+  so also set `TDMCP_HTTP_AUTH_TOKEN`: tools reach the bridge over loopback, and
+  `TDMCP_BRIDGE_ALLOW_LAN` doesn't stop a caller who comes in that way.
 - **The bridge refuses browser cross-origin requests.** Any request carrying an
   `Origin` header that isn't loopback is rejected (HTTP `403`), and a
   `POST`/`PATCH`/`PUT` whose `Content-Type` is present but not `application/json`

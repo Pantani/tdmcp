@@ -132,10 +132,11 @@ Notable: `TDMCP_TD_HOST`/`TDMCP_TD_PORT` (bridge, default `127.0.0.1:9980`),
 
 ## Security note
 
-The bridge runs **arbitrary Python inside the TD process** and listens on `9980`
-on all interfaces. For untrusted networks, set `TDMCP_BRIDGE_TOKEN` (both sides)
-and/or `TDMCP_BRIDGE_ALLOW_EXEC=0` in TD's environment. See
-`docs/reference/architecture.md`.
+The bridge runs inside the TD process and listens on `9980` on all interfaces, but
+refuses other machines unless TD's environment sets both `TDMCP_BRIDGE_ALLOW_LAN=1` and
+`TDMCP_BRIDGE_TOKEN` (same token on the server). Arbitrary-Python endpoints stay closed
+unless `TDMCP_BRIDGE_ALLOW_EXEC=1`. The bridge also refuses to modify its own component.
+See `docs/reference/architecture.md`.
 
 ## Harness: feature delivery
 

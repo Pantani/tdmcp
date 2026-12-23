@@ -69,11 +69,27 @@ está errado:
 - *"As partículas não estão se movendo — confira erros e conserte."*
 - *"Explique o que esta rede faz para eu ver o que está faltando."*
 
+## O erro continua na lista depois de corrigido
+
+O TouchDesigner guarda os erros de Python de callbacks e extensões até alguém limpá-los.
+Se o código já foi corrigido, chame `clearScriptErrors()` nesse operador no Textport, por
+exemplo `op('/project1/meu_comp').clearScriptErrors()`, e confira de novo.
+
 ## Está lento
 
 > *"Isto está lento — ache o gargalo e baixe a resolução onde não fizer falta."*
 
-A IA consegue medir os tempos de cook e otimizar as partes mais pesadas.
+A IA consegue medir os tempos de cook e otimizar as partes mais pesadas. Depois da v0.15.0,
+nodes marcados como `stale` não estão cozinhando agora, então não são o gargalo. Meça com o
+visual lento rodando.
+
+## Outra máquina recebe 403 da ponte
+
+Por padrão, a ponte só aceita requisições do próprio computador. Para liberar outra
+máquina, defina `TDMCP_BRIDGE_ALLOW_LAN=1` e `TDMCP_BRIDGE_TOKEN` no ambiente do
+TouchDesigner, use o mesmo token no servidor tdmcp e reinicie os dois. Depois da v0.15.0,
+`TDMCP_BRIDGE_ALLOW_LAN` sozinho não basta mais. Veja
+[Segurança](/pt/reference/architecture#security).
 
 ## "Video generation needs a provider"
 

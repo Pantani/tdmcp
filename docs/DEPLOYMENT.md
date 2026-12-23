@@ -81,6 +81,15 @@ manifest spec 0.3 and rejects the `manifest_version` key, so install
 `@anthropic-ai/mcpb` to use the official packer.) It writes `tdmcp.mcpb` to the
 repo root and prints install instructions.
 
+### Verify a downloaded bundle
+
+Releases after v0.15.0 carry a signed build-provenance attestation. Check a bundle with the
+GitHub CLI:
+
+```bash
+gh attestation verify tdmcp.mcpb --repo Pantani/tdmcp
+```
+
 ### Install
 
 1. Open Claude Desktop → **Settings → Extensions**.
