@@ -10,7 +10,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Two bridge fixes on top of v0.15.1: `arrange_network` works again on networks that contain
 the bridge, and the installer no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected
-macOS TouchDesigner builds. **Reinstall the bridge** and update the server together. No
+macOS TouchDesigner builds. **Reinstall the bridge, then activate it: fully restart
+TouchDesigner, or run `from mcp import dev; dev.reload_bridge()` in the Textport.**
+Reinstalling copies the new files to disk, but TouchDesigner keeps the cached Python
+modules until it is restarted or told to reload, so the running bridge would still have
+the old layout and cert behavior. Update the server to v0.15.2 at the same time. No
 breaking tool-API change against v0.15.1.
 
 ### Fixed

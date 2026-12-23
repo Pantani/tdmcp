@@ -68,6 +68,14 @@ npm run build:bridge-tox                       # -> dist/tdmcp_bridge_package.to
 npm run build:bridge-tox -- --release v0.15.2  # build AND attach it to that GitHub Release in one step
 ```
 
+`export_package` runs in TouchDesigner's own Python process, so it serializes whatever
+`install` module is already imported there. **Before building a fix release**, overwrite
+the on-disk `td/modules/` from this checkout and either fully restart TouchDesigner or run
+`from mcp import dev; dev.reload_bridge()` in the Textport — otherwise the `.tox` embeds
+the pre-fix installer callback even though `--repo-zip` points at the new tag. After the
+command completes, **unzip the generated `.tox` and confirm `Install`'s callback has the
+fix** (for v0.15.2, the `certifi` fallback branch) before attaching it to the Release.
+
 It drives `install.export_package(...)` over the bridge's `/api/exec` — so you
 don't touch the Textport either — and prints the exact zip URL the package is
 pinned to. With `--release <tag>` (or a bare `--release`, which defaults to

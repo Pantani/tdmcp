@@ -10,15 +10,13 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest release is **v0.15.2**, tagged 2026-12-23 with
-its GitHub Release. It is a bridge patch on top of v0.15.1: `arrange_network` works again
-on networks that contain the bridge, the installer no longer fails with
-`CERTIFICATE_VERIFY_FAILED` on affected macOS TouchDesigner builds, and layout requests
-can't move nodes inside the bridge's own component either. **npm is one step behind:**
-`@dpantani/tdmcp@0.15.1` is still `latest` there until v0.15.2 is published manually.
-v0.15.1 (2026-12-23, also on npm) fixed bridge security and diagnostics; v0.15.0
-(2026-12-15) added opt-in AI image, video and music generation. Before it, v0.14.0
-(2026-12-11 UTC) collected
+**Where things stand today.** The latest shipped release is **v0.15.1** (2026-12-23, also
+on npm). **v0.15.2 is prepared** on top of it (bridge `arrange_network` on networks that
+contain the bridge, installer cert fallback on affected macOS builds, `POST /api/layout`
+covered by the self-guard); its tag, GitHub Release, `.tox` attachment and npm publish
+follow the release PR, and install one-liners that name `v0.15.2` resolve only once that
+tag exists. v0.15.0 (2026-12-15) added opt-in AI image, video and music generation. Before
+it, v0.14.0 (2026-12-11 UTC) collected
 the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
 the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
@@ -72,9 +70,10 @@ The project has grown through five arcs:
 
 ### v0.15.2 — bridge arrange and installer cert fixes
 
-Released **2026-12-23** as the `v0.15.2` tag and GitHub Release (CHANGELOG entry dated
-the same day); the npm publish follows the release PR. It has **no breaking tool-API
-change** against v0.15.1. Reinstall the bridge and update the server together.
+Prepared, CHANGELOG entry dated 2026-12-23; the tag, GitHub Release, `.tox` attachment and
+npm publish follow the release PR. It has **no breaking tool-API change** against v0.15.1.
+Reinstall the bridge **and** activate it (fully restart TouchDesigner, or run `from mcp
+import dev; dev.reload_bridge()` in the Textport), and update the server at the same time.
 
 - 🧪 **`arrange_network` on networks that contain the bridge.**
   [PR #187](https://github.com/Pantani/tdmcp/pull/187). Recursive annotation-aware arrange
