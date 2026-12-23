@@ -62,7 +62,7 @@ export const registerGetTdNodeErrors: ToolRegistrar = (server, ctx) => {
     {
       title: "Get node errors",
       description:
-        "Read-only: check one node (or, with recursive:true, its whole sub-network) for cook/compile errors and warnings. Pass `summary:true` for grouped counts instead of the full list. Returns {total, errors[] or by_type}. For a large network prefer summarize_td_errors, which clusters errors by shared cause and points at the worst-offending nodes.",
+        "Read-only: check one node (or, with recursive:true, its whole sub-network) for cook/compile errors, warnings and Python exceptions raised in callbacks or extensions (source: 'script', with traceback). A GLSL op that fails to compile also carries info_log, the compiler log with line numbers. A script error can stay listed after the code is fixed until the op's clearScriptErrors() is called. Pass `summary:true` for grouped counts instead of the full list. Returns {total, errors[] or by_type}. For a large network prefer summarize_td_errors, which clusters errors by shared cause and points at the worst-offending nodes.",
       inputSchema: getTdNodeErrorsSchema.shape,
       outputSchema: getTdNodeErrorsOutputSchema.shape,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },

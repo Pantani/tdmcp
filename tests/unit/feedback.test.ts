@@ -53,6 +53,38 @@ describe("feedback engine", () => {
     expect(report.frameBudgetMs).toBeCloseTo(16.67, 1);
   });
 
+  it("checkPerformance ranks stale nodes last and never warns about them", async () => {
+    server.use(
+      http.get(`${TD_BASE}/api/network/:seg/performance`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            nodes: [
+              { path: "/project1/idle", cook_time_ms: 90, stale: true },
+              { path: "/project1/live", cook_time_ms: 3, stale: false },
+            ],
+          },
+        }),
+      ),
+    );
+    const report = await checkPerformance(client(), "/project1", 60);
+    expect(report.nodes.map((node) => node.path)).toEqual(["/project1/live", "/project1/idle"]);
+    expect(report).toMatchObject({ totalCookMs: 3, staleCount: 1, warnings: [] });
+  });
+
+  it("checkErrors keeps the script source and the GLSL compile log", async () => {
+    const errors = [
+      { path: "/p/exec1", message: "Traceback: NameError", type: "error", source: "script" },
+      { path: "/p/glsl1", message: "has compile errors", type: "error", info_log: "ERROR: 0:12" },
+    ];
+    server.use(
+      http.get(`${TD_BASE}/api/network/:seg/errors`, () =>
+        HttpResponse.json({ ok: true, data: { errors } }),
+      ),
+    );
+    expect((await checkErrors(client(), "/p")).errors).toEqual(errors);
+  });
+
   it("capturePreview returns a base64 image with mime type", async () => {
     const preview = await capturePreview(client(), "/project1/viz/out1", 320, 180);
     expect(preview.mimeType).toBe("image/png");

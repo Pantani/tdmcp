@@ -1725,7 +1725,12 @@ def _emit_node_errors(webserver, path):
     except Exception:  # noqa: BLE001
         return
     for err in report.get("errors", []):
-        events.broadcast(webserver, "node.error", err)
+        # WebSocket clients do not pass the HTTP auth checks, so tracebacks and
+        # compiler logs stay in the authenticated response.
+        if err.get("source") == "script":
+            continue
+        public = {key: value for key, value in err.items() if key != "info_log"}
+        events.broadcast(webserver, "node.error", public)
 
 
 def _emit_batch_events(webserver, data):

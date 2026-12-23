@@ -121,6 +121,23 @@ describe("summarize_td_errors", () => {
     expect(sc(r).suggestions.join(" ")).toContain("/project1/a");
   });
 
+  it("keeps the script source on the group sample", async () => {
+    server.use(
+      http.get(`${TD_BASE}/api/network/:seg/errors`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            errors: [
+              { path: "/project1/cb", message: "Traceback", type: "error", source: "script" },
+            ],
+          },
+        }),
+      ),
+    );
+    const r = await summarizeTdErrorsImpl(makeCtx(), { path: "/project1", group_by: "message" });
+    expect(sc(r).groups[0].sample).toMatchObject({ path: "/project1/cb", source: "script" });
+  });
+
   it("does not call warning-only diagnostics errors", async () => {
     server.use(
       http.get(`${TD_BASE}/api/network/:seg/errors`, () =>

@@ -1,3 +1,4 @@
+import { isScriptError } from "../feedback/errorChecker.js";
 import { TdApiError } from "../td-client/types.js";
 
 export type MutationKind =
@@ -356,13 +357,27 @@ function checkResult(
   };
 }
 
+/** Recorded script errors may predate the mutation, so on their own they prove nothing. */
+function errorsResult(
+  expectation: MutationExpectation["type"],
+  path: string,
+  errors: unknown[],
+  passReason: string,
+  failReason: string,
+): VerificationCheck {
+  if (errors.length > 0 && errors.every(isScriptError)) {
+    return { expectation, path, status: "UNVERIFIED", reason: "script_errors_may_be_stale" };
+  }
+  return checkResult(expectation, path, errors.length === 0, passReason, failReason);
+}
+
 function verifyReportedErrors(
   expectation: Extract<MutationExpectation, { type: "reported_errors_empty" }>,
 ): VerificationCheck {
-  return checkResult(
+  return errorsResult(
     expectation.type,
     expectation.path,
-    expectation.errors.length === 0,
+    expectation.errors,
     "no_reported_errors",
     "reported_errors",
   );
@@ -464,10 +479,10 @@ async function verifyScopedErrors(
       retryGet: false,
     }),
   );
-  return checkResult(
+  return errorsResult(
     expectation.type,
     expectation.path,
-    result.errors.length === 0,
+    result.errors,
     "scoped_errors_empty",
     "scoped_errors_present",
   );

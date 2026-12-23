@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { isScriptError } from "../feedback/errorChecker.js";
 import { friendlyTdError } from "../td-client/types.js";
+import type { TdNodeErrors } from "../td-client/validators.js";
 import { structuredResult } from "./result.js";
 import type { ToolContext } from "./types.js";
 
@@ -59,6 +61,20 @@ function summarize(checks: Check[]) {
   };
 }
 
+/** Recorded script errors may already be fixed, so alone they warn instead of failing. */
+function networkErrorsCheck(rootPath: string, data: TdNodeErrors): Check {
+  const id = "network_errors";
+  const total = data.errors.length;
+  if (total === 0) {
+    return { id, status: "pass", message: `No node errors under ${rootPath}.`, data };
+  }
+  if (data.errors.every(isScriptError)) {
+    const message = `${total} recorded script error(s) under ${rootPath}; they may already be fixed. Call clearScriptErrors() on those nodes, exercise the callbacks and retry.`;
+    return { id, status: "warn", message, data };
+  }
+  return { id, status: "fail", message: `${total} node error(s) under ${rootPath}.`, data };
+}
+
 export async function showPreflightReportImpl(ctx: ToolContext, args: ShowPreflightReportArgs) {
   const checks: Check[] = [];
 
@@ -80,15 +96,7 @@ export async function showPreflightReportImpl(ctx: ToolContext, args: ShowPrefli
 
   try {
     const errors = await ctx.client.getNetworkErrors(args.root_path);
-    checks.push({
-      id: "network_errors",
-      status: errors.errors.length === 0 ? "pass" : "fail",
-      message:
-        errors.errors.length === 0
-          ? `No node errors under ${args.root_path}.`
-          : `${errors.errors.length} node error(s) under ${args.root_path}.`,
-      data: errors,
-    });
+    checks.push(networkErrorsCheck(args.root_path, errors));
   } catch (err) {
     checks.push({
       id: "network_errors",
@@ -118,14 +126,14 @@ export async function showPreflightReportImpl(ctx: ToolContext, args: ShowPrefli
       const perf = await ctx.client.getNetworkPerformance(args.root_path, args.recursive);
       const frameBudgetMs = 1000 / args.target_fps;
       const sampledNodes = perf.nodes.filter(
-        (node) => node.cook_count === undefined || node.cook_count > 0,
+        (node) => !node.stale && (node.cook_count === undefined || node.cook_count > 0),
       );
       if (perf.nodes.length > 0 && sampledNodes.length === 0) {
         checks.push({
           id: "performance",
           status: "unverified",
           message:
-            "Performance counters were available, but no node had cooked samples yet; run the network briefly and retry for a real frame-budget check.",
+            "Performance counters were available, but no node has cooked recently; run the network briefly and retry for a real frame-budget check.",
           data: { ...perf, frameBudgetMs, totalCookMs: 0, slowNodes: [] },
         });
       } else {

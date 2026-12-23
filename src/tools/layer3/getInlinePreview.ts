@@ -157,8 +157,7 @@ try:
             cook["cook_time_ms"] = float(n.cookTime)
         except Exception:
             pass
-        # cookCount preferred, fall back to cookFrame
-        for _attr in ("cookCount", "cookFrame"):
+        for _attr in ("totalCooks",):
             try:
                 _v = getattr(n, _attr, None)
                 if _v is not None:

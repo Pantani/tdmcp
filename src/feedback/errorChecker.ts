@@ -7,6 +7,14 @@ export interface ErrorReport {
   errors: TdNodeError[];
 }
 
+/**
+ * True for a recorded callback/extension exception. TouchDesigner keeps these after the code
+ * is fixed, until clearScriptErrors(), so one is not proof that anything is failing now.
+ */
+export function isScriptError(error: unknown): boolean {
+  return (error as { source?: unknown } | null | undefined)?.source === "script";
+}
+
 /** Checks a node (or its whole sub-network) for errors after building. */
 export async function checkErrors(
   client: TouchDesignerClient,

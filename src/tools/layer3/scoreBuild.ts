@@ -323,7 +323,9 @@ export async function scoreBuildImpl(ctx: ToolContext, args: ScoreBuildArgs) {
     if (wanted.has("perf")) {
       try {
         const perf = await checkPerformance(ctx.client, args.scopePath, args.targetFps, true);
-        const overBudget = perf.nodes.filter((n) => n.cook_time_ms > perf.frameBudgetMs).length;
+        const overBudget = perf.nodes.filter(
+          (n) => !n.stale && n.cook_time_ms > perf.frameBudgetMs,
+        ).length;
         per.perf = scorePerf(perf.totalCookMs, perf.frameBudgetMs, overBudget);
         evidence.totalCookMs = perf.totalCookMs;
         evidence.frameBudgetMs = perf.frameBudgetMs;

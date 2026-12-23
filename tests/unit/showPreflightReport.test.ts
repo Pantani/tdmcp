@@ -53,6 +53,26 @@ describe("showPreflightReportImpl", () => {
     });
   });
 
+  it("warns on recorded script errors alone and fails on cook errors", async () => {
+    const script = { path: "/project1/cb", message: "Traceback", source: "script" };
+    const cook = { path: "/project1/a", message: "cook failed" };
+    const statusFor = async (errors: unknown[]) => {
+      const result = await showPreflightReportImpl(
+        makeCtx({ getNetworkErrors: vi.fn(async () => ({ errors })) }),
+        {
+          root_path: "/project1",
+          target_fps: 60,
+          recursive: true,
+          include_displays: true,
+          include_performance: true,
+        },
+      );
+      return (result.structuredContent as { status: string }).status;
+    };
+    expect(await statusFor([script])).toBe("warn");
+    expect(await statusFor([script, cook])).toBe("fail");
+  });
+
   it("fails the report when TD is offline but still returns structured diagnostics", async () => {
     const result = await showPreflightReportImpl(
       makeCtx({
@@ -114,6 +134,28 @@ describe("showPreflightReportImpl", () => {
       summary: { warn: 0, fail: 0, unverified: 1 },
     });
     expect(textOf(result)).toContain("UNVERIFIED");
+  });
+
+  it("does not count nodes that stopped cooking against the frame budget", async () => {
+    const result = await showPreflightReportImpl(
+      makeCtx({
+        getNetworkPerformance: vi.fn(async () => ({
+          nodes: [
+            { path: "/project1/live", cook_time_ms: 2, cook_count: 9, stale: false },
+            { path: "/project1/idle", cook_time_ms: 80, cook_count: 1, stale: true },
+          ],
+          total_cook_time_ms: 2,
+        })),
+      }),
+      {
+        root_path: "/project1",
+        target_fps: 60,
+        recursive: true,
+        include_displays: false,
+        include_performance: true,
+      },
+    );
+    expect(result.structuredContent).toMatchObject({ status: "pass" });
   });
 
   it("marks unavailable display topology as unverified instead of warn", async () => {

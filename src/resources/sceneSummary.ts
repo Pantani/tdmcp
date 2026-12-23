@@ -201,7 +201,7 @@ export async function fetchSceneCurrent(
   try {
     const perf = await client.getNetworkPerformance(root, true);
     totalCookMs = perf.total_cook_time_ms ?? 0;
-    overBudgetNodes = perf.nodes.filter((n) => n.cook_time_ms > FRAME_BUDGET_MS).length;
+    overBudgetNodes = perf.nodes.filter((n) => !n.stale && n.cook_time_ms > FRAME_BUDGET_MS).length;
   } catch (err) {
     warnings.push(`Performance fetch failed: ${String(err)}`);
   }

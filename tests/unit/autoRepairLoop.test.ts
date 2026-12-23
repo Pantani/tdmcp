@@ -22,7 +22,7 @@ function makeCtx(): ToolContext {
   };
 }
 
-type ErrEntry = { path: string; message: string; type?: string };
+type ErrEntry = { path: string; message: string; type?: string; source?: string };
 
 /** Queue stateful errors responses; each GET pops the next list. */
 function stubErrorsQueue(queue: ErrEntry[][]) {
@@ -124,6 +124,25 @@ describe("auto_repair_loop", () => {
     expect(data.errors_before).toBe(0);
     expect(data.errors_after).toBe(0);
     expect(ex.calls()).toBe(0);
+  });
+
+  it("recorded script errors do not stall the loop and are surfaced as a warning", async () => {
+    stubErrorsQueue([
+      [{ path: "/project1/cb", message: "Traceback", type: "error", source: "script" }],
+    ]);
+    const ex = stubRepair(() => baseRepairReport());
+    const res = await autoRepairLoopImpl(makeCtx(), {
+      path: "/project1",
+      max_iterations: 3,
+      dry_run: false,
+      allowed_fixers: ["repair_network"],
+      min_progress: 1,
+      include_warnings: false,
+    });
+    const data = structured(res);
+    expect(data.status).toBe("clean");
+    expect(ex.calls()).toBe(0);
+    expect(data.warnings).toEqual([expect.stringContaining("/project1/cb")]);
   });
 
   it("shader-only cluster -> prompt hand-off, no repair_network", async () => {

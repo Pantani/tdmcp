@@ -21,13 +21,11 @@ export const getNodeStateRuntimeOutputSchema = z.object({
   cook_time_ms: z
     .number()
     .optional()
-    .describe("Last cook duration in milliseconds (op.cookTime * 1000). UNVERIFIED attr name."),
+    .describe("CPU duration of the last cook in milliseconds (op.cpuCookTime)."),
   cook_count: z
     .number()
     .optional()
-    .describe(
-      "Total number of times the op has cooked (op.totalCooks / op.cookCount). UNVERIFIED.",
-    ),
+    .describe("Total number of times the op has cooked (op.totalCooks)."),
   last_cook_frame: z
     .number()
     .optional()
@@ -116,20 +114,18 @@ try:
         except Exception as _e:
             report["warnings"].append("family: " + str(_e))
 
-        # Cook time — TD exposes this as cookTime (seconds) in most builds.
-        # UNVERIFIED attr name; aliased tries for older/newer builds.
-        for _attr in ("cookTime", "cook_time", "lastCookTime"):
+        # Cook time — already in milliseconds. cookTime is the deprecated alias.
+        for _attr in ("cpuCookTime", "cookTime"):
             try:
                 _v = getattr(_o, _attr, None)
                 if _v is not None:
-                    report["cook_time_ms"] = float(_v) * 1000.0
+                    report["cook_time_ms"] = float(_v)
                     report["extra"][_attr] = float(_v)
                     break
             except Exception:
                 pass
 
-        # Cook count — UNVERIFIED; may be totalCooks or cookCount.
-        for _attr in ("totalCooks", "cookCount", "numCooks"):
+        for _attr in ("totalCooks",):
             try:
                 _v = getattr(_o, _attr, None)
                 if _v is not None:

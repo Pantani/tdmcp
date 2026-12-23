@@ -318,6 +318,25 @@ describe("local copilot mutation verification", () => {
     expect((await verifyMutation(client, planOrThrow(scoped))).status).toBe("FAIL");
   });
 
+  it("reports recorded script errors as UNVERIFIED, and FAIL once a cook error joins them", async () => {
+    const plan = planOrThrow(
+      createMutationDescriptor().plan(
+        { type: "noiseTOP" },
+        { node: { path: "/project1/noise1", parameter_warnings: [] } },
+      ),
+    );
+    const script = { path: "/project1/cb", message: "Traceback", source: "script" };
+    const run = (errors: unknown[]) =>
+      verifyMutation(fakeClient({ getNetworkErrors: vi.fn().mockResolvedValue({ errors }) }), plan);
+
+    const recorded = await run([script]);
+    expect(recorded.status).toBe("UNVERIFIED");
+    expect(recorded.checks).toContainEqual(
+      expect.objectContaining({ reason: "script_errors_may_be_stale" }),
+    );
+    expect((await run([script, { message: "cook failed" }])).status).toBe("FAIL");
+  });
+
   it("enforces the call/report bounds and observes cancellation during a read", async () => {
     const long = "x".repeat(500);
     const expectations = Array.from({ length: 16 }, (_, index) => ({
