@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isScriptError } from "../../feedback/errorChecker.js";
 import type { TdNodeError } from "../../td-client/validators.js";
 import { repairNetworkImpl } from "../layer3/repairNetwork.js";
 import { errorResult, guardTd, jsonResult } from "../result.js";
@@ -193,6 +194,27 @@ function extractRepairReport(res: {
   }
 }
 
+/**
+ * Reads the errors the loop can act on. Recorded script errors stay listed after a fix, so
+ * counting them would stall the loop; their paths go to `scriptErrorPaths` instead.
+ */
+async function readRepairableErrors(
+  ctx: ToolContext,
+  path: string,
+  scriptErrorPaths: Set<string>,
+): Promise<TdNodeError[]> {
+  const { errors } = await ctx.client.getNetworkErrors(path);
+  for (const error of errors) if (isScriptError(error)) scriptErrorPaths.add(error.path);
+  return errors.filter((error) => !isScriptError(error));
+}
+
+function scriptErrorWarnings(paths: Set<string>): string[] {
+  if (paths.size === 0) return [];
+  return [
+    `Recorded script errors on ${[...paths].join(", ")} were not repaired or counted; they may already be fixed. Read them with get_td_node_errors.`,
+  ];
+}
+
 export async function autoRepairLoopImpl(ctx: ToolContext, args: AutoRepairLoopArgs) {
   const parsed = autoRepairLoopSchema.safeParse(args);
   if (!parsed.success) return errorResult(`Invalid arguments: ${parsed.error.message}`);
@@ -211,6 +233,7 @@ export async function autoRepairLoopImpl(ctx: ToolContext, args: AutoRepairLoopA
     async () => {
       const iterations: IterationReport[] = [];
       const warnings: string[] = [];
+      const scriptErrorPaths = new Set<string>();
       const promptKeys = new Set<string>();
       const recommended_prompts: RecommendedPrompt[] = [];
       let firstBefore = 0;
@@ -226,7 +249,8 @@ export async function autoRepairLoopImpl(ctx: ToolContext, args: AutoRepairLoopA
       let carriedBefore: TdNodeError[] | null = null;
 
       for (let i = 1; i <= effectiveMax; i++) {
-        const errorsBefore = carriedBefore ?? (await ctx.client.getNetworkErrors(path)).errors;
+        const errorsBefore =
+          carriedBefore ?? (await readRepairableErrors(ctx, path, scriptErrorPaths));
         if (i === 1) firstBefore = errorsBefore.length;
 
         if (errorsBefore.length === 0) {
@@ -286,8 +310,7 @@ export async function autoRepairLoopImpl(ctx: ToolContext, args: AutoRepairLoopA
           }
         }
 
-        const after = await ctx.client.getNetworkErrors(path);
-        const errorsAfter = after.errors;
+        const errorsAfter = await readRepairableErrors(ctx, path, scriptErrorPaths);
         lastErrors = errorsAfter;
         lastAfter = errorsAfter.length;
         carriedBefore = errorsAfter;
@@ -320,6 +343,8 @@ export async function autoRepairLoopImpl(ctx: ToolContext, args: AutoRepairLoopA
           status = "exhausted";
         }
       }
+
+      warnings.push(...scriptErrorWarnings(scriptErrorPaths));
 
       const remainingClusterByMsg = new Map<string, Category>();
       for (const c of lastClusters) remainingClusterByMsg.set(c.key, c.category);

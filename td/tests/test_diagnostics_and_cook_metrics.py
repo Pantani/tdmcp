@@ -17,6 +17,7 @@ _td_stub.app = mock.MagicMock(name="app")
 _td_stub.project = mock.MagicMock(name="project")
 sys.modules.setdefault("td", _td_stub)
 
+from mcp.controllers import api_controller  # noqa: E402
 from mcp.services import analysis_service, api_service  # noqa: E402
 
 
@@ -55,6 +56,22 @@ def _info_dat(target, text):
 def _errors_of(node):
     with mock.patch.object(api_service, "op", lambda path: node):
         return api_service.get_node_errors(node.path)["errors"]
+
+
+class NodeErrorEventTests(unittest.TestCase):
+    def test_tracebacks_and_compiler_logs_are_not_broadcast(self):
+        report = {
+            "errors": [
+                {"path": "/g", "message": "has compile errors", "type": "error", "info_log": "L3"},
+                {"path": "/g", "message": "Traceback", "type": "error", "source": "script"},
+            ]
+        }
+        with mock.patch.object(api_service, "get_node_errors", return_value=report):
+            with mock.patch.object(api_controller.events, "broadcast") as broadcast:
+                api_controller._emit_node_errors("ws", "/g")
+        broadcast.assert_called_once_with(
+            "ws", "node.error", {"path": "/g", "message": "has compile errors", "type": "error"}
+        )
 
 
 class NodeDiagnosticsTests(unittest.TestCase):

@@ -89,13 +89,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Python exceptions in callbacks and extensions are now reported.** `get_td_node_errors`,
   `summarize_td_errors` and every check built on them missed them, because TouchDesigner
   keeps script errors apart from cook errors. They are listed with their traceback and
-  `source: "script"`.
+  `source: "script"`. TouchDesigner keeps them after a fix until `clearScriptErrors()`, so
+  on their own they do not fail a preflight or an edit check, or stall `auto_repair_loop`.
+  They are not sent over the WebSocket event stream.
 - **A GLSL compile error now carries the compiler log.** The entry's `info_log` holds the
   docked Info DAT text, with line numbers, instead of only "has compile errors".
 - **Cook metrics no longer blame idle nodes.** `get_td_performance` and `profile_cook_cost`
   count CPU plus GPU time, mark a node that has not cooked for 10 frames as `stale`, and
   leave it out of totals, warnings and hotspots. `optimize_performance` skips such nodes,
-  so `apply: true` no longer shrinks a TOP that is not cooking.
+  so `apply: true` no longer shrinks a TOP that is not cooking. Update the server together
+  with the bridge: an older server ignores `stale` and can pass the preflight performance
+  check on a network where nothing is cooking.
 - **Cook counts are real.** The bridge read an attribute TouchDesigner does not have and
   always reported 0, which left the preflight performance check permanently
   "unverified". It now reads `totalCooks`.

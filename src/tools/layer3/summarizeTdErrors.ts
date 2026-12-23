@@ -38,6 +38,10 @@ export const summarizeTdErrorsOutputSchema = z.object({
             type: z
               .enum(["error", "warning"])
               .describe("Severity of the representative diagnostic."),
+            source: z
+              .string()
+              .optional()
+              .describe('"script" for a callback or extension exception; absent for cook errors.'),
           })
           .describe("One representative diagnostic from the cluster."),
       }),
@@ -82,7 +86,10 @@ export async function summarizeTdErrorsImpl(ctx: ToolContext, args: SummarizeTdE
 
       const grouped = new Map<
         string,
-        { count: number; sample: { path: string; message: string; type: "error" | "warning" } }
+        {
+          count: number;
+          sample: { path: string; message: string; type: "error" | "warning"; source?: string };
+        }
       >();
       const byPath = new Map<string, number>();
       for (const e of diagnostics) {
@@ -96,6 +103,7 @@ export async function summarizeTdErrorsImpl(ctx: ToolContext, args: SummarizeTdE
               path: e.path,
               message: e.message,
               type: e.severity,
+              source: e.source,
             },
           });
         }
