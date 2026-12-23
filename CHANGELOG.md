@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The roadmap reflects the v0.15.1 release.** It is listed as released, with the npm
+  publish still pending, and the signed `.mcpb` build provenance is marked as shipped.
+
 ### Fixed
 
 - **Bridge install no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected macOS
