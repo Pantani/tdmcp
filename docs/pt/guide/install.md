@@ -65,8 +65,8 @@ primeiro **Install** ele baixa `td/modules` do zip do release correspondente par
 `tdmcp_bridge` aparecer em `/project1`. O botão **Uninstall** remove apenas essa
 ponte runtime.
 
-Se o **Install** falhar com `CERTIFICATE_VERIFY_FAILED` no macOS, siga
-[esta correção](/pt/guide/troubleshooting#certificate-verify-failed) e clique de novo.
+Se o **Install** falhar com `CERTIFICATE_VERIFY_FAILED` no macOS, baixe o
+`.tox` de novo: cópias antigas têm [este problema](/pt/guide/troubleshooting#certificate-verify-failed).
 
 ::: warning Se o release não tiver o `.tox`
 Releases antigos podem ainda não trazer o arquivo. Use o runtime rápido da ponte

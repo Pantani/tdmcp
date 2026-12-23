@@ -62,8 +62,8 @@ into `~/tdmcp-bridge` and starts the bridge on port 9980. You should see the
 `tdmcp_bridge` component appear in `/project1`. Its **Uninstall** button removes
 only that runtime bridge.
 
-If **Install** fails with `CERTIFICATE_VERIFY_FAILED` on macOS, follow
-[this fix](/guide/troubleshooting#certificate-verify-failed) and click it again.
+If **Install** fails with `CERTIFICATE_VERIFY_FAILED` on macOS, download the
+`.tox` again: older copies have [this problem](/guide/troubleshooting#certificate-verify-failed).
 
 ::: warning If the release has no `.tox`
 Older releases may not ship the file yet. Use the one-paste runtime bridge below

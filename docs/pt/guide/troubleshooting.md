@@ -54,17 +54,20 @@ internet (acesso ao GitHub).
 ### `CERTIFICATE_VERIFY_FAILED` no macOS {#certificate-verify-failed}
 
 Algumas versões do TouchDesigner para macOS procuram os certificados HTTPS numa pasta que
-não existe, e a ponte não consegue ser baixada. Vimos isso no build 2025.33230. No
-Textport, aponte o TouchDesigner para os certificados que ele já traz:
+não existe, e a ponte não consegue ser baixada. Vimos isso no build 2025.33230.
+
+**Usa o `.tox`?** Baixe de novo na
+[última release](https://github.com/Pantani/tdmcp/releases/latest) e troque o antigo. O
+arquivo da v0.15.1 foi atualizado em 23/12/2026 e não tem mais esse problema.
+
+**Usa a instalação de uma linha pelo Textport?** Antes, aponte o TouchDesigner para os certificados que ele já traz:
 
 ```python
 import os, certifi; os.environ["SSL_CERT_FILE"] = certifi.where()
 ```
 
-Depois clique em **Install** de novo ou cole a linha de instalação outra vez. O ajuste vale
-até fechar o TouchDesigner, e os certificados continuam sendo verificados. Pacotes `.tox`
-mais novos que a v0.15.1 já fazem isso sozinhos. A instalação de uma linha pelo Textport
-ainda precisa dele.
+Depois cole a linha de instalação de novo. O ajuste vale até fechar o TouchDesigner, e os
+certificados continuam sendo verificados.
 
 ## "Porta 9980 já está em uso"
 
