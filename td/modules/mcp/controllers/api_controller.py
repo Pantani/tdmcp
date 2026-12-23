@@ -104,7 +104,7 @@ def _exec_allowed():
 
 
 def _lan_exposure_enabled():
-    """Whether the bridge accepts requests from OFF-HOST (non-loopback) peers.
+    """Whether the operator opted into requests from OFF-HOST (non-loopback) peers.
 
     Default-DENY. The WebServer DAT binds all interfaces, so without this gate any
     machine that can reach :9980 could drive the bridge — and under the default
@@ -112,8 +112,8 @@ def _lan_exposure_enabled():
     non-loopback peer address at the earliest point in the request handler, BEFORE
     routing, authentication, or any tool runs, unless the operator explicitly opts
     into LAN exposure by setting `TDMCP_BRIDGE_ALLOW_LAN` to 1/true/yes/on in that
-    TouchDesigner's environment (documented for trusted networks, ideally paired
-    with `TDMCP_BRIDGE_TOKEN`). Mirrors the official TDMCP "Address Scope" gate.
+    TouchDesigner's environment. The opt-in is not enough by itself: without a
+    `TDMCP_BRIDGE_TOKEN` off-host peers stay refused (see `_check_address_scope`). Mirrors the official TDMCP "Address Scope" gate.
     """
     raw = os.environ.get("TDMCP_BRIDGE_ALLOW_LAN")
     if raw is None:
@@ -305,27 +305,37 @@ def _client_address(request):
 
 
 def _check_address_scope(request):
-    """Reject off-host (non-loopback) peers unless LAN exposure is opted in.
+    """Reject off-host (non-loopback) peers unless LAN is opted in AND a token is set.
 
     This is the network-layer "Address Scope" gate: it runs FIRST in `handle`,
     before origin/host/auth/routing, so an off-host request is refused immediately
     and never reaches a tool. Enforced on the peer address (which a caller cannot
     forge), independent of the bearer token — even an authenticated remote caller
     is refused unless `TDMCP_BRIDGE_ALLOW_LAN` is set, because binding all
-    interfaces without an explicit opt-in is the known drive-by-RCE risk. When the
+    interfaces without an explicit opt-in is the known drive-by-RCE risk. The opt-in
+    without a token fails closed: `_check_host` would be the only remaining guard,
+    and a non-browser peer can simply send `Host: 127.0.0.1`. When the
     TD build does not surface a peer address the check is a no-op and the
     Origin/Host header guards remain the defense.
     """
-    if _lan_exposure_enabled():
-        return  # operator opted into LAN exposure
     address = _client_address(request)
     if address is None:
         return  # build doesn't expose a peer address; header guards apply
-    if address not in _LOOPBACK_HOSTS:
+    if address in _LOOPBACK_HOSTS:
+        return
+    if not _lan_exposure_enabled():
         raise _Forbidden(
             "Forbidden: off-host request from %r rejected. The bridge is "
-            "loopback-only by default; set TDMCP_BRIDGE_ALLOW_LAN=1 in "
-            "TouchDesigner's environment to allow LAN access." % address
+            "loopback-only by default; set TDMCP_BRIDGE_ALLOW_LAN=1 and "
+            "TDMCP_BRIDGE_TOKEN in TouchDesigner's environment to allow LAN "
+            "access." % address
+        )
+    if not _required_token():
+        raise _Forbidden(
+            "Forbidden: off-host request from %r rejected. "
+            "TDMCP_BRIDGE_ALLOW_LAN is on but no token is set; set "
+            "TDMCP_BRIDGE_TOKEN to the same value in TouchDesigner's and the "
+            "tdmcp server's environment." % address
         )
 
 

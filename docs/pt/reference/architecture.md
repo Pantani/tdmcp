@@ -131,9 +131,13 @@ A ponte do TouchDesigner roda **Python arbitrário dentro do seu processo do TD*
 uma porta aberta para a máquina onde o TD roda:
 
 - **O Web Server DAT escuta na sua porta (padrão `9980`) em todas as interfaces de
-  rede.** Qualquer um que alcance `http://<seu-ip>:9980` pode rodar código naquela
-  máquina. Só use numa rede confiável e/ou bloqueie a porta no firewall para o
+  rede,** mas por padrão a ponte recusa requisições de outras máquinas. Só use numa rede confiável e/ou bloqueie a porta no firewall para o
   localhost.
+- **Acesso de outras máquinas exige duas configurações** no ambiente do TouchDesigner:
+  `TDMCP_BRIDGE_ALLOW_LAN=1` e `TDMCP_BRIDGE_TOKEN`. Sem as duas, a ponte responde HTTP
+  `403`. A ponte usa HTTP simples, então o token trafega pela rede sem criptografia.
+  Algumas versões do TouchDesigner não informam o endereço de quem chama, e nelas essa
+  checagem não se aplica.
 - **Ligue a autenticação da ponte em redes não confiáveis:** defina
   `TDMCP_BRIDGE_TOKEN` com um segredo compartilhado no ambiente do servidor **e** no
   ambiente do TouchDesigner. A ponte então rejeita qualquer requisição sem um

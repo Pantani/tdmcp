@@ -945,9 +945,48 @@ class AddressScopeTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             ac._check_address_scope({"clientAddress": "192.168.1.5"})
 
-    def test_off_host_peer_allowed_when_lan_opted_in(self):
+    def test_off_host_peer_allowed_when_lan_opted_in_with_token(self):
         os.environ["TDMCP_BRIDGE_ALLOW_LAN"] = "1"
+        os.environ["TDMCP_BRIDGE_TOKEN"] = "s3cret"
         ac._check_address_scope({"clientAddress": "192.168.1.5"})  # must not raise
+
+    def test_lan_opt_in_without_token_refuses_forged_loopback_host(self):
+        # The Host header is caller-controlled, so it must not be the only guard.
+        _clear_token_env()
+        os.environ["TDMCP_BRIDGE_ALLOW_LAN"] = "1"
+        for token in (None, ""):
+            if token is not None:
+                os.environ["TDMCP_BRIDGE_TOKEN"] = token
+            resp = ac.handle(
+                {
+                    "method": "GET",
+                    "uri": "/api/info",
+                    "Host": "127.0.0.1:9980",
+                    "clientAddress": "192.168.1.5",
+                },
+                {},
+            )
+            self.assertEqual(resp["statusCode"], 403)
+            self.assertIn("TDMCP_BRIDGE_TOKEN", resp["data"])
+
+    def test_lan_opt_in_without_token_keeps_loopback_working(self):
+        _clear_token_env()
+        os.environ["TDMCP_BRIDGE_ALLOW_LAN"] = "1"
+        ac._check_address_scope({"clientAddress": "127.0.0.1"})  # must not raise
+
+    def test_lan_peer_with_wrong_token_gets_401(self):
+        os.environ["TDMCP_BRIDGE_ALLOW_LAN"] = "1"
+        os.environ["TDMCP_BRIDGE_TOKEN"] = "s3cret"
+        resp = ac.handle(
+            {
+                "method": "GET",
+                "uri": "/api/info",
+                "clientAddress": "192.168.1.5",
+                "Authorization": "Bearer nope",
+            },
+            {},
+        )
+        self.assertEqual(resp["statusCode"], 401)
 
     def test_peer_address_lookup_is_nested(self):
         _clear_lan_env()
