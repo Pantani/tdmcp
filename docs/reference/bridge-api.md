@@ -45,7 +45,7 @@ bridge. Advanced exports can use `--palette-dir <path>` and
 (`Dialogs → Textport and DATs`):
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.2/td/bootstrap.py").read().decode())
 ```
 
 If you get `HTTP Error 404`, that version's tag is still being published. Replace the
@@ -245,10 +245,9 @@ These fields were added in v0.15.1. Reinstall the bridge and update the server t
   parameter, and an invalid fixed-menu value includes its `valid_values`. An unknown
   parameter name is rejected before anything is applied, with only `error.message`.
 - **Bridge component.** A create, update, delete or method request that targets the
-  bridge's own COMP returns `403`. The layout routes never move nodes inside it: a request
-  that also covers other nodes arranges those and reports what it left out, and one aimed
-  only at the inside returns `403`. `/api/layout` can still move the COMP itself. v0.15.1
-  doesn't cover `/api/layout`.
+  bridge's own COMP returns `403`. Since v0.15.2 the layout routes are covered too: a
+  request that also covers other nodes arranges those and reports what it left out, and one
+  aimed only at the inside returns `403`. `/api/layout` can still move the COMP itself.
 
 ### Native interaction delivery
 

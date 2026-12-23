@@ -152,12 +152,12 @@ uma porta aberta para a máquina onde o TD roda:
   exceto quando `TDMCP_BRIDGE_ALLOW_EXEC=1` for definido explicitamente no
   ambiente do TouchDesigner; `TDMCP_BRIDGE_TOKEN` autentica, mas não autoriza
   exec sozinho. Os endpoints estruturados continuam funcionando.
-- **A ponte não deixa alterar o próprio componente** (desde a v0.15.1). Requisições
-  que criam, editam, apagam ou duplicam nodes dentro do COMP da ponte recebem HTTP `403`.
-  Leituras e o resto do projeto não mudam. Na próxima versão, requisições de layout também
-  não movem nodes ali: elas organizam o resto e listam o que ficou de fora. O COMP da ponte
-  em si ainda pode ser movido. Na v0.15.1, `POST /api/layout` não está coberto. Com exec ligado, um script ainda pode alterá-la, então isso não
-  substitui manter `TDMCP_BRIDGE_ALLOW_EXEC` desligado.
+- **A ponte não deixa alterar o próprio componente** (desde a v0.15.1; `POST /api/layout` entra na v0.15.2). Requisições
+  que criam, editam, apagam, duplicam ou organizam nodes dentro do COMP da ponte recebem HTTP `403`,
+  e requisições de layout que incluam outros nodes organizam o resto e listam o que ficou de fora.
+  Leituras e o resto do projeto não mudam. O COMP da ponte em si ainda pode ser movido. Com
+  exec ligado, um script ainda pode alterá-la, então isso não substitui manter
+  `TDMCP_BRIDGE_ALLOW_EXEC` desligado.
 - Por padrão, o transporte HTTP do servidor MCP escuta só no loopback (`127.0.0.1`), com
   proteção contra DNS-rebinding. `TDMCP_HTTP_HOST=0.0.0.0` ou `::` desliga essa proteção,
   então defina também `TDMCP_HTTP_AUTH_TOKEN`: as tools chegam à ponte pelo loopback, e

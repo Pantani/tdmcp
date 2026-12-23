@@ -57,8 +57,8 @@ Algumas versões do TouchDesigner para macOS procuram os certificados HTTPS numa
 não existe, e a ponte não consegue ser baixada. Vimos isso no build 2025.33230.
 
 **Usa o `.tox`?** Baixe de novo na
-[última release](https://github.com/Pantani/tdmcp/releases/latest) e troque o antigo. O
-arquivo da v0.15.1 foi atualizado em 23/12/2026 e não tem mais esse problema.
+[última release](https://github.com/Pantani/tdmcp/releases/latest) e troque o antigo. A
+v0.15.2 publica um `.tox` que não tem mais esse problema.
 
 **Usa a instalação de uma linha pelo Textport?** Antes, aponte o TouchDesigner para os certificados que ele já traz:
 

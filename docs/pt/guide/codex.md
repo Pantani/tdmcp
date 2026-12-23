@@ -80,7 +80,7 @@ mais fácil é arrastar o `.tox` do release — sem Textport
 Enter:
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.2/td/bootstrap.py").read().decode())
 ```
 
 Se aparecer `HTTP Error 404`, a tag dessa versão ainda está sendo publicada. Troque a

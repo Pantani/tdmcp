@@ -10,11 +10,15 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest release is **v0.15.1**, tagged 2026-12-23 with
-its GitHub Release. It fixes bridge security and diagnostics, and its install one-liners
-resolve against the published tag. **npm is one step behind:** `@dpantani/tdmcp@0.15.0`
-is still `latest` there until v0.15.1 is published manually. v0.15.0 (2026-12-15) added
-opt-in AI image, video and music generation. Before it, v0.14.0 (2026-12-11 UTC) collected
+**Where things stand today.** The latest release is **v0.15.2**, tagged 2026-12-23 with
+its GitHub Release. It is a bridge patch on top of v0.15.1: `arrange_network` works again
+on networks that contain the bridge, the installer no longer fails with
+`CERTIFICATE_VERIFY_FAILED` on affected macOS TouchDesigner builds, and layout requests
+can't move nodes inside the bridge's own component either. **npm is one step behind:**
+`@dpantani/tdmcp@0.15.1` is still `latest` there until v0.15.2 is published manually.
+v0.15.1 (2026-12-23, also on npm) fixed bridge security and diagnostics; v0.15.0
+(2026-12-15) added opt-in AI image, video and music generation. Before it, v0.14.0
+(2026-12-11 UTC) collected
 the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
 the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
@@ -66,11 +70,30 @@ The project has grown through five arcs:
 
 ## ✅ Current Release Line
 
+### v0.15.2 — bridge arrange and installer cert fixes
+
+Released **2026-12-23** as the `v0.15.2` tag and GitHub Release (CHANGELOG entry dated
+the same day); the npm publish follows the release PR. It has **no breaking tool-API
+change** against v0.15.1. Reinstall the bridge and update the server together.
+
+- 🧪 **`arrange_network` on networks that contain the bridge.**
+  [PR #187](https://github.com/Pantani/tdmcp/pull/187). Recursive annotation-aware arrange
+  was returning 403 for the whole request (bridge COMP in the plan) and was treating the
+  COMPs inside each annotation as networks to arrange (spurious "recursive layout exceeds
+  network cap"). Both are fixed; the inside of the bridge COMP is skipped and listed.
+- 🧪 **Bridge self-guard covers `POST /api/layout`.**
+  [PR #187](https://github.com/Pantani/tdmcp/pull/187). Layout requests can't move nodes
+  inside the bridge's own component either; the bridge COMP itself can still be moved.
+- 🧪 **Installer no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected macOS builds.**
+  [PR #189](https://github.com/Pantani/tdmcp/pull/189). Some TouchDesigner builds (e.g.
+  2025.33230) look for HTTPS certificates in a folder that doesn't exist; the `.tox`
+  package's **Install** and `td/bootstrap.py` now fall back to TouchDesigner's bundled
+  certificates and still verify them.
+
 ### v0.15.1 — bridge security and diagnostics fixes
 
-Released **2026-12-23** as the `v0.15.1` tag and GitHub Release (CHANGELOG entry dated
-the same day); the npm publish is still pending. It has **no breaking tool-API change**
-against v0.15.0.
+Released **2026-12-23** as the `v0.15.1` tag, GitHub Release and npm publish (CHANGELOG
+entry dated the same day). It has **no breaking tool-API change** against v0.15.0.
 Reinstall the bridge and update the server together. Everything below is covered by offline
 tests only; none of it has been validated in a live TouchDesigner.
 
