@@ -173,6 +173,14 @@ jobs:
       - name: Build docs
         run: npm run docs:build
 
+      - name: Verify generated docs are committed
+        # docs:build regenerates the tracked files the doc generators own — the
+        # tool/entry-point counts gen-tool-docs syncs into the landing pages and
+        # the agent-skill discovery manifest gen-agent-discovery writes. A dirty
+        # tree here means someone changed the tool surface without regenerating,
+        # so the committed docs would ship stale. (tools.md itself is untracked.)
+        run: git diff --exit-code -- README.md docs/index.md docs/pt/index.md docs/public/.well-known/agent-skills
+
   workflow-lint:
     name: Workflow Lint
     runs-on: ubuntu-latest
