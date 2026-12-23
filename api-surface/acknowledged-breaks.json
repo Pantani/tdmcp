@@ -1,15 +1,15 @@
 {
-  "acknowledged": [
-    {
-      "id": "tool:component_changelog_trail|.entry.ts|constraint-changed:pattern|d4c9deb9",
-      "reason": "Loosening, not a break: the only difference from the baseline pattern is that seconds are optional, so every value v0.15.0 accepts still passes. The check cannot compare two regexes. Restores what v0.13.2 accepted before the Zod 4.6 bump."
-    }
-  ],
+  "acknowledged": [],
   "history": [
     {
       "id": "tool:component_changelog_trail|.entry.ts|constraint-changed:pattern|89c01ec1",
       "reason": "Not a schema edit: the Zod 4.4.3 to 4.6.7 bump in #153 makes z.string().datetime() require seconds, so 2026-01-01T10:00Z passed on v0.13.2 and fails now. Recorded so the break stays visible; whether to relax it is an open decision.",
       "acceptedInBaseline": "0.14.0"
+    },
+    {
+      "id": "tool:component_changelog_trail|.entry.ts|constraint-changed:pattern|d4c9deb9",
+      "reason": "Loosening, not a break: the only difference from the baseline pattern is that seconds are optional, so every value v0.15.0 accepts still passes. The check cannot compare two regexes. Restores what v0.13.2 accepted before the Zod 4.6 bump.",
+      "acceptedInBaseline": "0.15.1"
     }
   ]
 }

@@ -35,7 +35,7 @@ All create the same idempotent `tdmcp_bridge` COMP and can be undone with
 (`Dialogs → Textport and DATs`):
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
 ```
 
 If you get `HTTP Error 404`, that version's tag is still being published. Replace the
@@ -65,7 +65,7 @@ drag-and-drop flow above. From a clone with TouchDesigner running (bridge instal
 
 ```bash
 npm run build:bridge-tox                       # -> dist/tdmcp_bridge_package.tox, tag-pinned to package.json version
-npm run build:bridge-tox -- --release v0.15.0  # build AND attach it to that GitHub Release in one step
+npm run build:bridge-tox -- --release v0.15.1  # build AND attach it to that GitHub Release in one step
 ```
 
 It drives `install.export_package(...)` over the bridge's `/api/exec` — so you
