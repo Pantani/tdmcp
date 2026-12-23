@@ -70,6 +70,19 @@ Older releases may not ship the file yet. Use the one-paste runtime bridge below
 instead, then continue.
 :::
 
+::: tip Upgrading from an older bridge
+Reinstalling only copies the new files to `~/tdmcp-bridge/modules`; TouchDesigner
+keeps the previously imported Python modules until you reload them, so the running
+bridge keeps the old behavior. After **Install** (or re-running the Textport
+one-liner), either **fully restart TouchDesigner** or paste in the Textport:
+
+```python
+from mcp import dev; dev.reload_bridge()
+```
+
+Call `get_td_info` from your AI client to confirm the running bridge version matches.
+:::
+
 ### Quick runtime bridge
 
 1. **Open TouchDesigner.**

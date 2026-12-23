@@ -73,6 +73,20 @@ Releases antigos podem ainda não trazer o arquivo. Use o runtime rápido da pon
 abaixo e continue.
 :::
 
+::: tip Atualizando de uma ponte anterior
+Reinstalar só copia os arquivos novos para `~/tdmcp-bridge/modules`; o
+TouchDesigner mantém os módulos Python que já carregou até você recarregar, então
+a ponte em execução continua com o comportamento antigo. Depois do **Install** (ou
+de rodar o one-liner no Textport de novo), **reinicie o TouchDesigner por
+completo** ou cole no Textport:
+
+```python
+from mcp import dev; dev.reload_bridge()
+```
+
+Rode `get_td_info` no seu cliente de IA para confirmar que a versão em execução bate.
+:::
+
 ### Runtime rápido da ponte
 
 1. **Abra o TouchDesigner.**
