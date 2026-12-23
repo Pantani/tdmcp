@@ -383,6 +383,37 @@ describe("layer 2 tool handlers", () => {
     expect(textOf(result)).toContain("skipped_networks");
   });
 
+  it("arrange_network annotation_aware applies nothing to an empty network", async () => {
+    let applyCalls = 0;
+    server.use(
+      http.post(`${TD_BASE}/api/editor/annotation-layout/context`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            root_path: "/project1/empty",
+            recursive: false,
+            fingerprint: "a".repeat(64),
+            networks: [
+              { path: "/project1/empty", nodes: [], annotations: [], docked: [], edges: [] },
+            ],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/editor/annotation-layout/apply`, () => {
+        applyCalls += 1;
+        return HttpResponse.json({ ok: false, error: { code: "unexpected", message: "no" } });
+      }),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), {
+      path: "/project1/empty",
+      annotation_aware: true,
+    });
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toContain("No nodes or annotations to arrange under /project1/empty.");
+    expect(textOf(result)).not.toContain("Left out");
+    expect(applyCalls).toBe(0);
+  });
+
   it("arrange_network applies annotation-aware plans without raw exec", async () => {
     let applyBody: Record<string, unknown> | undefined;
     server.use(

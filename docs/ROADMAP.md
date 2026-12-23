@@ -10,13 +10,11 @@ can build real visual systems from plain language — no node-wiring by hand. Th
 page is the honest, bird's-eye picture of **what already works, what's still
 rough, and what's coming next** on the way to a stable 1.0.
 
-**Where things stand today.** The latest release is **v0.15.0**, tagged 2026-12-15 with
-its GitHub Release. It adds opt-in AI image, video and music generation, and its
-npm package (`@dpantani/tdmcp@0.15.0`) is published. **v0.15.1 is prepared** on top of it
-(bridge security and diagnostics fixes); its tag, GitHub Release and npm publish follow
-the release PR, and install one-liners that name `v0.15.1` resolve only once that tag
-exists.
-The prior release, v0.14.0 (2026-12-11 UTC), collects
+**Where things stand today.** The latest release is **v0.15.1**, tagged 2026-12-23 with
+its GitHub Release. It fixes bridge security and diagnostics, and its install one-liners
+resolve against the published tag. **npm is one step behind:** `@dpantani/tdmcp@0.15.0`
+is still `latest` there until v0.15.1 is published manually. v0.15.0 (2026-12-15) added
+opt-in AI image, video and music generation. Before it, v0.14.0 (2026-12-11 UTC) collected
 the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
 the `init`/`ask` CLI fixes, the local build log, the `core` tool profile with
@@ -70,8 +68,9 @@ The project has grown through five arcs:
 
 ### v0.15.1 — bridge security and diagnostics fixes
 
-Prepared, CHANGELOG entry dated 2026-12-23; the tag, GitHub Release and npm publish
-follow the release PR. It has **no breaking tool-API change** against v0.15.0.
+Released **2026-12-23** as the `v0.15.1` tag and GitHub Release (CHANGELOG entry dated
+the same day); the npm publish is still pending. It has **no breaking tool-API change**
+against v0.15.0.
 Reinstall the bridge and update the server together. Everything below is covered by offline
 tests only; none of it has been validated in a live TouchDesigner.
 
@@ -1006,7 +1005,7 @@ they're considered solid.
   and prompt assembly are unit-tested; output quality is gated on a stable
   multimodal endpoint — see *Out of scope* below. The Wave 13-14 exact-model vision
   evidence covers `enhance_build.visualCritique` only, not these two tools.
-- **AI media lane, not yet released or live-tested**: `create_ai_texture`,
+- **AI media lane, released in v0.15.0 but not live-tested**: `create_ai_texture`,
   `create_ai_backdrop`, `create_ai_video`, `create_ai_video_backdrop` and
   `evolve_parameters`. Offline-tested only; the fal and ComfyUI contracts, Movie File
   In playback and the `evolve_parameters` cook and scoring loop still need a run against
@@ -1051,7 +1050,7 @@ they're considered solid.
 
 ## ⬜ Planned — the road to 1.0 {#planned}
 
-With the v0.8 line published (and the **v0.15.0 release line** on top of it), the
+With the v0.8 line published (and the **v0.15.1 release line** on top of it), the
 deferred SDF, strange-attractor, optical-flow and
 histogram-scope generators; MediaPipe face / hand / segmentation adapters; the
 persistent `load_session_profile` (+ `tdmcp://session/profile` resource);
@@ -1481,9 +1480,9 @@ The `.mcpb` Claude Desktop bundle is built by
 one-click path.
 
 - ✅ `.mcpb` bundle produced on tag.
-- 🧪 **Signed build provenance for the `.mcpb`**
-  ([#182](https://github.com/Pantani/tdmcp/pull/182)) is in the release workflow and first
-  applies to v0.15.1.
+- ✅ **Signed build provenance for the `.mcpb`**
+  ([#182](https://github.com/Pantani/tdmcp/pull/182)) ships since v0.15.1. The published
+  bundle passes `gh attestation verify`.
 - ✅ **Submission prep done (#129).** The `.dxt`→`.mcpb` migration, enriched +
   validated manifest, bundled icon (`mcpb/icon.png`), and a field-by-field
   submission draft are complete. What remains for this gate is external
