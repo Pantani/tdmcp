@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- **Cleared all 21 `npm audit` vulnerabilities (1 low, 1 moderate, 19 high).** Widened
+  the `minimatch` range-pin to `>=7.0.0 <11.0.8 -> 11.0.22` to cover the newly expanded
+  `GHSA-cf2h-pxjq-68xw` / `-c859-jr93-m5j4` / `-hqmv-qgp3-jx75` ranges across the nested
+  `@eslint` / `@typescript-eslint` / `eslint-plugin-sonarjs` copies. Added scoped
+  `overrides` on the `@bottobot/td-mcp` cheerio chain (`parse5`,
+  `parse5-htmlparser2-tree-adapter`, `htmlparser2`, `domutils`, `css-select`,
+  `css-what`, `zod`) so its dev-only dependency tree stops shipping vulnerable
+  versions. `@bottobot/td-mcp` is a `devDependency` that we only read JSON out of —
+  we never execute its code — so its runtime transitives can be pinned without
+  touching the published package. `npm audit fix --force` would have downgraded
+  `@bottobot/td-mcp` from 2.8.0 to 1.0.0 and regressed the entire knowledge base;
+  this is the safer route.
+  ([#191](https://github.com/Pantani/tdmcp/pull/191))
+
 ## [0.15.2] - 2026-12-23
 
 Two bridge fixes on top of v0.15.1: `arrange_network` works again on networks that contain

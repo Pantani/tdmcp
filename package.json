@@ -172,7 +172,14 @@
   },
   "overrides": {
     "@bottobot/td-mcp": {
-      "cheerio": "1.0.0-rc.12"
+      "cheerio": "1.0.0-rc.12",
+      "parse5": "^8.1.1",
+      "parse5-htmlparser2-tree-adapter": "^7.1.0",
+      "htmlparser2": "^11.0.0",
+      "domutils": "^4.1.2",
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0",
+      "zod": "$zod"
     },
     "vitepress": {
       "vite": "6.4.6"
@@ -186,7 +193,7 @@
     "vite-node": {
       "vite": "6.4.6"
     },
-    "minimatch@>=7.0.0 <11.0.1": "11.0.5",
+    "minimatch@>=7.0.0 <11.0.8": "11.0.22",
     "cross-spawn@>=7.0.0 <7.1.1": "7.1.2"
   }
 }
