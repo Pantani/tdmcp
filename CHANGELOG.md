@@ -12,6 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `instructions` now carry a compact, family-by-family cheat sheet (core rules, layout,
   TOP/CHOP/POP/SOP/COMP/MAT/DAT/GLSL, Python extensions, instancing) so an agent that
   drops to Layer 2/3 primitives gets the non-obvious operator/parameter gotchas up front.
+  Extended with two more high-frequency TOP footguns: `chopToTOP` (and other `*toTOP`
+  converters) read their source from a parameter (an op path), not from a wired input, and
+  a `feedbackTOP` reports an error until its Target TOP is set.
 - **`focus_network_editor` flashes the target op(s) by action.** On a successful follow
   the editor briefly tints the op(s) in an action-category colour (edit=amber,
   inspect=blue, view=violet, delete=red, create=green, layout=teal) and reverts after a
