@@ -35,6 +35,13 @@ function textOf(result: CallToolResult): string {
     .join("\n");
 }
 
+/** The report a jsonResult embeds in its text as a fenced JSON block. */
+function jsonOf(result: CallToolResult): Record<string, unknown> {
+  const json = /```json\n([\s\S]*?)\n```/.exec(textOf(result))?.[1];
+  if (json === undefined) throw new Error("result has no JSON block");
+  return JSON.parse(json) as Record<string, unknown>;
+}
+
 describe("layer 2 tool handlers", () => {
   it("create_node_chain creates nodes and connects them sequentially", async () => {
     const result = await createNodeChainImpl(makeCtx(), {
@@ -337,7 +344,9 @@ describe("layer 2 tool handlers", () => {
     expect(result.isError).not.toBe(true);
     expect(textOf(result)).toContain("Arranged 2 node(s)");
     expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
-    expect(textOf(result)).toContain("/project1/tdmcp_bridge/webserver");
+    const report = jsonOf(result);
+    expect(report.skipped).toEqual(["/project1/tdmcp_bridge/webserver"]);
+    expect(report).not.toHaveProperty("skipped_networks");
   });
 
   it("arrange_network annotation_aware reports the bridge network it left out", async () => {
@@ -380,7 +389,9 @@ describe("layer 2 tool handlers", () => {
     expect(result.isError).not.toBe(true);
     expect(applyBody?.networks.map((network) => network.path)).toEqual(["/project1"]);
     expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
-    expect(textOf(result)).toContain("skipped_networks");
+    const report = jsonOf(result);
+    expect(report.skipped_networks).toEqual(["/project1/tdmcp_bridge"]);
+    expect(report).not.toHaveProperty("skipped");
   });
 
   it("arrange_network annotation_aware applies nothing to an empty network", async () => {
