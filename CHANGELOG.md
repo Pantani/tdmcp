@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-23
+
+Bridge security hardening, and diagnostics that report script errors, GLSL logs and cook
+times correctly. **Reinstall the bridge** and update the server together. If you reach
+the bridge from another machine, you now also need `TDMCP_BRIDGE_TOKEN` on both sides.
+No breaking tool-API change against v0.15.0.
+
 ### Added
 
 - **Per-family TouchDesigner building guidance in the server instructions.** The MCP
@@ -54,6 +61,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   path, token, or an exec enable. It refuses to export a package that overlaps the live
   bridge COMP (equals **or** contains it) rather than strip the running server's runtime
   import headers.
+- **Installing the bridge package no longer removes an existing bridge token.** Clicking
+  **Install** or **Reinstall** with an empty **Token** used to clear `TDMCP_BRIDGE_TOKEN`,
+  which left the bridge accepting unauthenticated requests. It now keeps the token. To
+  remove one, unset it in TouchDesigner's environment and restart.
+- **The HTTP transport warns when a wildcard bind is left unauthenticated.** Binding
+  `TDMCP_HTTP_HOST=0.0.0.0` (or `::`) disables the Host-header DNS-rebinding guard; with
+  `TDMCP_HTTP_AUTH_MODE=none` any reachable peer could then drive every MCP tool. tdmcp
+  now logs a security warning at startup in that case, pointing to a token, a loopback
+  bind, or a firewall. (The default stdio transport and the loopback default are
+  unaffected.)
+- **`.env` is excluded from the Docker build context.** `.dockerignore` now drops
+  `.env`/`.env.*`, so a local secrets file is no longer copied into the build layer.
 
 ### Changed
 
@@ -120,21 +139,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`component_changelog_trail` accepts timestamps without seconds again.** `entry.ts`
   values such as `2026-01-01T10:00Z` worked in v0.13.2 and were rejected since v0.14.0,
   after the Zod 4.6 bump. The accepted form is now pinned in the tool.
-
-### Security
-
-- **Installing the bridge package no longer removes an existing bridge token.** Clicking
-  **Install** or **Reinstall** with an empty **Token** used to clear `TDMCP_BRIDGE_TOKEN`,
-  which left the bridge accepting unauthenticated requests. It now keeps the token. To
-  remove one, unset it in TouchDesigner's environment and restart.
-- **The HTTP transport warns when a wildcard bind is left unauthenticated.** Binding
-  `TDMCP_HTTP_HOST=0.0.0.0` (or `::`) disables the Host-header DNS-rebinding guard; with
-  `TDMCP_HTTP_AUTH_MODE=none` any reachable peer could then drive every MCP tool. tdmcp
-  now logs a security warning at startup in that case, pointing to a token, a loopback
-  bind, or a firewall. (The default stdio transport and the loopback default are
-  unaffected.)
-- **`.env` is excluded from the Docker build context.** `.dockerignore` now drops
-  `.env`/`.env.*`, so a local secrets file is no longer copied into the build layer.
 
 ## [0.15.0] - 2026-12-15
 
@@ -3866,7 +3870,8 @@ API on its first live run, and is fail-forward (per-item warnings, never throws)
 [0.8.0]: https://github.com/Pantani/tdmcp/compare/v0.7.1...fa7d33c2a8093d85cbad6226f62f28714a0af8fb
 [0.7.1]: https://github.com/Pantani/tdmcp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Pantani/tdmcp/compare/v0.6.1...v0.7.0
-[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/Pantani/tdmcp/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Pantani/tdmcp/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pantani/tdmcp/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/Pantani/tdmcp/compare/v0.13.1...v0.13.2

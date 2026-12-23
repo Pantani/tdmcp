@@ -45,7 +45,7 @@ bridge. Advanced exports can use `--palette-dir <path>` and
 (`Dialogs → Textport and DATs`):
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.0/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
 ```
 
 If you get `HTTP Error 404`, that version's tag is still being published. Replace the
