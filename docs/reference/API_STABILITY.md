@@ -209,6 +209,6 @@ v0.14.0 then reset it again. The Zod 4.4→4.6 bump (#153) makes `z.string().dat
 require a seconds component, so `component_changelog_trail`'s `entry` datetime rejects
 values like `2026-01-01T10:00Z` that passed on v0.13.2. The break is recorded in
 `api-surface/acknowledged-breaks.json` (accepted in baseline 0.14.0), which is why the
-baseline moved to v0.14.0. The next release after v0.15.0 accepts those values again.
+baseline moved to v0.14.0. v0.15.1 accepts those values again.
 
 The v0.13.2 limits stay in place. Calls that fall outside them now fail validation.

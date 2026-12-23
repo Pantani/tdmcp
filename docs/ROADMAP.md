@@ -12,8 +12,10 @@ rough, and what's coming next** on the way to a stable 1.0.
 
 **Where things stand today.** The latest release is **v0.15.0**, tagged 2026-12-15 with
 its GitHub Release. It adds opt-in AI image, video and music generation, and its
-install one-liners resolve against the published tag. **npm is one step behind:**
-`@dpantani/tdmcp@0.14.0` is still `latest` there until v0.15.0 is published manually.
+npm package (`@dpantani/tdmcp@0.15.0`) is published. **v0.15.1 is prepared** on top of it
+(bridge security and diagnostics fixes); its tag, GitHub Release and npm publish follow
+the release PR, and install one-liners that name `v0.15.1` resolve only once that tag
+exists.
 The prior release, v0.14.0 (2026-12-11 UTC), collects
 the accumulated work on top of v0.13.2: the Node
 22+/26 stack bump, dependency and security fixes, the `tdmcp://python-api/*` URI fix,
@@ -66,10 +68,24 @@ The project has grown through five arcs:
 
 ## ✅ Current Release Line
 
+### v0.15.1 — bridge security and diagnostics fixes
+
+Prepared, CHANGELOG entry dated 2026-12-23; the tag, GitHub Release and npm publish
+follow the release PR. It has **no breaking tool-API change** against v0.15.0.
+Reinstall the bridge and update the server together.
+
+- ✅ **Bridge security.** Access from another machine now requires `TDMCP_BRIDGE_TOKEN`,
+  the bridge refuses edits to its own component, reinstalling keeps an existing token,
+  and an exported `.tox` no longer carries local paths.
+- ✅ **Diagnostics.** Script errors and GLSL compiler logs are reported, idle nodes no
+  longer count in cook metrics, and cook counts and times are correct.
+- ✅ **Agent guidance.** The server instructions carry per-family building tips, invalid
+  menu values return the valid ones, and the editor highlights the nodes being changed.
+
 ### v0.15.0 — AI image, video and music generation (opt-in)
 
 Released **2026-12-15** as the `v0.15.0` tag and GitHub Release (CHANGELOG entry dated
-the same day); the npm publish is still pending. It has **no breaking tool-API
+the same day) and on npm. It has **no breaking tool-API
 change** against v0.14.0. Everything below is built and tested offline only: nothing in it has been validated
 against a live TouchDesigner, fal.ai, ComfyUI or ACE-Step server.
 
