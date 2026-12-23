@@ -16,6 +16,7 @@ private, point REPO_ZIP at a public release asset, or use `install-bridge`
 
 import io
 import os
+import ssl
 import stat
 import sys
 import zipfile
@@ -57,11 +58,31 @@ def _safe_module_path(name, modules_dir):
     return target
 
 
+def _ssl_context():
+    """Verified TLS context, using TouchDesigner's bundled certifi if no CA is found.
+
+    Some macOS TD builds ship an OpenSSL whose default CA path only exists on the
+    build machine, so every HTTPS download fails with CERTIFICATE_VERIFY_FAILED.
+    """
+    context = ssl.create_default_context()
+    if context.cert_store_stats()["x509_ca"] or ssl.get_default_verify_paths().capath:
+        return context
+    try:
+        import certifi
+
+        context.load_verify_locations(cafile=certifi.where())
+    except (ImportError, OSError):
+        pass  # no bundle either: keep verification on and let the download report it
+    return context
+
+
 def fetch_modules(repo_zip=REPO_ZIP, dest=DEST):
     """Download the repo zip and extract only its td/modules tree into dest/modules."""
     modules_dir = os.path.join(dest, "modules")
     try:
-        data = urllib.request.urlopen(repo_zip, timeout=30).read()
+        data = urllib.request.urlopen(
+            repo_zip, timeout=30, context=_ssl_context()
+        ).read()
     except Exception as exc:  # noqa: BLE001 - surface a friendly hint in the Textport
         raise RuntimeError(
             "[tdmcp] Could not download the bridge from %r (%s). If the repo is "

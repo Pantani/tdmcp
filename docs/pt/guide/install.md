@@ -65,6 +65,9 @@ primeiro **Install** ele baixa `td/modules` do zip do release correspondente par
 `tdmcp_bridge` aparecer em `/project1`. O botão **Uninstall** remove apenas essa
 ponte runtime.
 
+Se o **Install** falhar com `CERTIFICATE_VERIFY_FAILED` no macOS, siga
+[esta correção](/pt/guide/troubleshooting#certificate-verify-failed) e clique de novo.
+
 ::: warning Se o release não tiver o `.tox`
 Releases antigos podem ainda não trazer o arquivo. Use o runtime rápido da ponte
 abaixo e continue.
@@ -83,6 +86,9 @@ abaixo e continue.
    Se aparecer `HTTP Error 404`, a tag dessa versão ainda está sendo publicada. Troque a
    versão na URL pela que aparece na página da
    [última release](https://github.com/Pantani/tdmcp/releases/latest) e cole de novo.
+
+   Se aparecer `CERTIFICATE_VERIFY_FAILED` no macOS, siga
+   [esta correção](/pt/guide/troubleshooting#certificate-verify-failed) e cole de novo.
 
 Você deve ver:
 

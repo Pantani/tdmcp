@@ -67,6 +67,20 @@ internet (GitHub).
   tdmcp for the `tdmcp.mcpb` file directly and
   [install from the file](/guide/install#install-from-file).
 
+### `CERTIFICATE_VERIFY_FAILED` on macOS {#certificate-verify-failed}
+
+Some TouchDesigner builds for macOS look for HTTPS certificates in a folder that doesn't
+exist, so the bridge can't be downloaded. This was seen on build 2025.33230. In the
+Textport, point TouchDesigner at the certificates it already includes:
+
+```python
+import os, certifi; os.environ["SSL_CERT_FILE"] = certifi.where()
+```
+
+Then click **Install** again or paste the install line again. The setting lasts until you
+close TouchDesigner, and certificates are still checked. `.tox` packages newer than v0.15.1
+do this for you. The one-line Textport install still needs it.
+
 ## "Port 9980 is already taken"
 
 Something else is using that port. Use a different one in **both** places:

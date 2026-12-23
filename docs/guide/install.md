@@ -62,6 +62,9 @@ into `~/tdmcp-bridge` and starts the bridge on port 9980. You should see the
 `tdmcp_bridge` component appear in `/project1`. Its **Uninstall** button removes
 only that runtime bridge.
 
+If **Install** fails with `CERTIFICATE_VERIFY_FAILED` on macOS, follow
+[this fix](/guide/troubleshooting#certificate-verify-failed) and click it again.
+
 ::: warning If the release has no `.tox`
 Older releases may not ship the file yet. Use the one-paste runtime bridge below
 instead, then continue.
@@ -80,6 +83,9 @@ instead, then continue.
    If you get `HTTP Error 404`, that version's tag is still being published. Replace the
    version in the URL with the one on the
    [latest release](https://github.com/Pantani/tdmcp/releases/latest) page and paste it again.
+
+   If you get `CERTIFICATE_VERIFY_FAILED` on macOS, follow
+   [this fix](/guide/troubleshooting#certificate-verify-failed) and paste it again.
 
 You should see:
 
