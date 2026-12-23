@@ -110,7 +110,6 @@ try:
         for _attr, _key, _cast in (
             ("cookTime", "cook_time_ms", float),
             ("totalCooks", "cook_count", int),
-            ("cookCount", "cook_count", int),
             ("cookAbsFrame", "last_cook_frame", int),
             ("numChans", "num_chans", int),
             ("numSamples", "num_samples", int),

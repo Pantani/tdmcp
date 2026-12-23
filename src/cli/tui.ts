@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type CookNode, compareCookCost } from "../feedback/performanceMonitor.js";
 import { buildToolContext } from "../server/context.js";
 import { type TdEvent, TdEventStream } from "../td-client/eventStream.js";
 import { friendlyTdError } from "../td-client/types.js";
@@ -34,7 +35,7 @@ export type DashboardArgs = z.infer<typeof dashboardArgsSchema>;
 export interface DashboardPerf {
   totalCookMs: number;
   frameBudgetMs: number;
-  nodes: Array<{ path: string; cook_time_ms: number; cook_count?: number }>;
+  nodes: CookNode[];
   status: "ok" | "offline";
   error?: string;
 }
@@ -111,6 +112,10 @@ function statusColor(total: number, budget: number, color: boolean): (s: string)
   return (s) => colorize(s, code, true);
 }
 
+function nodeLabel(node: CookNode): string {
+  return node.stale ? `${node.path} (stale)` : node.path;
+}
+
 /**
  * Pure render: builds a string snapshot of the model. Side-effect free so we can
  * snapshot-test it from a fixed model.
@@ -166,7 +171,7 @@ export function renderFrame(model: DashboardModel, opts: RenderOpts): string {
       for (const n of slow) {
         const ms = rpad(fmtMs(n.cook_time_ms), 7);
         const cooks = rpad(n.cook_count === undefined ? "—" : String(n.cook_count), 8);
-        lines.push(`  ${ms}  ${cooks}  ${n.path}`);
+        lines.push(`  ${ms}  ${cooks}  ${nodeLabel(n)}`);
       }
     }
   }
@@ -292,7 +297,7 @@ async function pollPerf(ctx: ToolContext, args: DashboardArgs): Promise<Dashboar
       | {
           totalCookMs: number;
           frameBudgetMs: number;
-          nodes: Array<{ path: string; cook_time_ms: number; cook_count?: number }>;
+          nodes: CookNode[];
         }
       | undefined;
     if (!sc) {
@@ -304,7 +309,7 @@ async function pollPerf(ctx: ToolContext, args: DashboardArgs): Promise<Dashboar
         error: "no data",
       };
     }
-    const sorted = [...sc.nodes].sort((a, b) => b.cook_time_ms - a.cook_time_ms);
+    const sorted = [...sc.nodes].sort(compareCookCost);
     return {
       totalCookMs: sc.totalCookMs,
       frameBudgetMs: sc.frameBudgetMs,

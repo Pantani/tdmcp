@@ -616,7 +616,7 @@ class _PerfNode:
     def __init__(self, path, cook_time=0.0, cook_count=0):
         self.path = path
         self.cookTime = cook_time
-        self.cookCount = cook_count
+        self.totalCooks = cook_count
 
 
 class _PerfRoot:
@@ -665,7 +665,7 @@ class _HealthProject:
 
 class _HealthWebServer:
     cookTime = 0.25
-    cookCount = 42
+    totalCooks = 42
     cookFrame = 1234
 
 

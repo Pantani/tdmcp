@@ -116,6 +116,28 @@ describe("showPreflightReportImpl", () => {
     expect(textOf(result)).toContain("UNVERIFIED");
   });
 
+  it("does not count nodes that stopped cooking against the frame budget", async () => {
+    const result = await showPreflightReportImpl(
+      makeCtx({
+        getNetworkPerformance: vi.fn(async () => ({
+          nodes: [
+            { path: "/project1/live", cook_time_ms: 2, cook_count: 9, stale: false },
+            { path: "/project1/idle", cook_time_ms: 80, cook_count: 1, stale: true },
+          ],
+          total_cook_time_ms: 2,
+        })),
+      }),
+      {
+        root_path: "/project1",
+        target_fps: 60,
+        recursive: true,
+        include_displays: false,
+        include_performance: true,
+      },
+    );
+    expect(result.structuredContent).toMatchObject({ status: "pass" });
+  });
+
   it("marks unavailable display topology as unverified instead of warn", async () => {
     const result = await showPreflightReportImpl(
       makeCtx({

@@ -26,6 +26,7 @@ _STARTED_AT = datetime.now(timezone.utc)
 _STARTED_MONOTONIC = time.monotonic()
 _LAST_HEARTBEAT_AT = _STARTED_AT
 _HEARTBEAT_STALE_AFTER_SECONDS = 10.0
+_MAX_INFO_LOG_CHARS = 8000
 
 
 def op_type(node):
@@ -111,8 +112,8 @@ def _health_performance(webserver):
         ),
         "cook_count": _first_number(
             (
-                (webserver, ("cookCount", "cook_count")),
-                (app, ("cookCount", "cook_count")),
+                (webserver, ("totalCooks", "cookCount", "cook_count")),
+                (app, ("totalCooks", "cookCount", "cook_count")),
             ),
             integer=True,
         ),
@@ -650,6 +651,69 @@ def call_method(path, method, args=None, kwargs=None):
     return {"result": _jsonable(value)}
 
 
+def _diagnostic_text(node, kind):
+    """Text of node.errors() / warnings() / scriptErrors() for this op only."""
+    try:
+        fn = getattr(node, kind)
+        text = fn(recurse=False) if callable(fn) else fn
+    except Exception:  # noqa: BLE001
+        return ""
+    return str(text) if text else ""
+
+
+def _is_info_dat_for(dat, node):
+    if op_type(dat).lower() not in ("infodat", "info"):
+        return False
+    target = getattr(getattr(dat, "par", None), "op", None)
+    if target is None:
+        return False
+    resolved = target.eval()
+    return getattr(resolved, "path", resolved) in (node.path, node.name)
+
+
+def _glsl_info_log(node):
+    """Compiler log from the Info DAT docked to a GLSL op ("" when there is none).
+
+    A GLSL op's own error only says that it has compile errors; the line numbers
+    live in the Info DAT TouchDesigner docks to it at creation.
+    """
+    if "glsl" not in op_type(node).lower():
+        return ""
+    try:
+        for dat in list(getattr(node, "docked", None) or []):
+            if _is_info_dat_for(dat, node):
+                return str(dat.text or "").strip()[:_MAX_INFO_LOG_CHARS]
+    except Exception:  # noqa: BLE001
+        return ""
+    return ""
+
+
+def _node_diagnostics(node):
+    entries = []
+    for kind, severity in (("errors", "error"), ("warnings", "warning")):
+        text = _diagnostic_text(node, kind)
+        if text:
+            entries.append({"path": node.path, "message": text, "type": severity})
+    if entries:
+        info_log = _glsl_info_log(node)
+        if info_log:
+            entries[0]["info_log"] = info_log
+    # Exceptions raised in callbacks and extensions are script errors, which
+    # op.errors() does not report. Severity stays "error" so consumers that
+    # count by type keep working; `source` tells the two apart.
+    script_text = _diagnostic_text(node, "scriptErrors")
+    if script_text and not any(script_text in entry["message"] for entry in entries):
+        entries.append(
+            {
+                "path": node.path,
+                "message": script_text,
+                "type": "error",
+                "source": "script",
+            }
+        )
+    return entries
+
+
 def get_node_errors(path, recursive=False):
     node = op(path)  # noqa: F821
     if node is None:
@@ -659,14 +723,7 @@ def get_node_errors(path, recursive=False):
         targets += node.findChildren()
     out = []
     for target in targets:
-        for kind in ("errors", "warnings"):
-            try:
-                fn = getattr(target, kind)
-                text = fn(recurse=False) if callable(fn) else fn
-            except Exception:  # noqa: BLE001
-                text = ""
-            if text:
-                out.append({"path": target.path, "message": text, "type": kind[:-1]})
+        out.extend(_node_diagnostics(target))
     return {"errors": out}
 
 

@@ -118,14 +118,14 @@ export async function showPreflightReportImpl(ctx: ToolContext, args: ShowPrefli
       const perf = await ctx.client.getNetworkPerformance(args.root_path, args.recursive);
       const frameBudgetMs = 1000 / args.target_fps;
       const sampledNodes = perf.nodes.filter(
-        (node) => node.cook_count === undefined || node.cook_count > 0,
+        (node) => !node.stale && (node.cook_count === undefined || node.cook_count > 0),
       );
       if (perf.nodes.length > 0 && sampledNodes.length === 0) {
         checks.push({
           id: "performance",
           status: "unverified",
           message:
-            "Performance counters were available, but no node had cooked samples yet; run the network briefly and retry for a real frame-budget check.",
+            "Performance counters were available, but no node has cooked recently; run the network briefly and retry for a real frame-budget check.",
           data: { ...perf, frameBudgetMs, totalCookMs: 0, slowNodes: [] },
         });
       } else {

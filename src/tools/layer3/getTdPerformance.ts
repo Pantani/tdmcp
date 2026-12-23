@@ -25,19 +25,31 @@ export const getTdPerformanceOutputSchema = z.object({
   frameBudgetMs: z
     .number()
     .describe("Milliseconds available per frame at the target FPS (1000 / targetFps)."),
-  totalCookMs: z.number().describe("Sum of the measured nodes' last cook times, in milliseconds."),
+  totalCookMs: z.number().describe("Summed cook cost of the nodes cooking now, in milliseconds."),
+  staleCount: z
+    .number()
+    .describe("How many measured nodes are not cooking now (excluded from the total)."),
   nodes: z
     .array(
       z.object({
         path: z.string().describe("Path of the measured node."),
-        cook_time_ms: z.number().describe("That node's last cook time in milliseconds."),
+        cook_time_ms: z
+          .number()
+          .describe("CPU + GPU time of that node's last cook, in milliseconds."),
+        cpu_cook_time_ms: z.number().optional().describe("CPU part of the last cook."),
+        gpu_cook_time_ms: z.number().optional().describe("GPU part of the last cook."),
         cook_count: z
           .number()
           .optional()
           .describe("How many times the node has cooked, when reported by TD."),
+        frames_since_cook: z.number().optional().describe("Frames elapsed since the last cook."),
+        stale: z
+          .boolean()
+          .optional()
+          .describe("True when the node has not cooked in the last 10 frames."),
       }),
     )
-    .describe("Per-node cook times, slowest first."),
+    .describe("Per-node cook times: cooking nodes slowest first, then stale ones."),
   warnings: z
     .array(z.string())
     .describe(
@@ -64,7 +76,7 @@ export const registerGetTdPerformance: ToolRegistrar = (server, ctx) => {
     {
       title: "Get network performance",
       description:
-        "Read-only: report cook times under a network (recursively by default, slowest node first) and warn about nodes that exceed the frame budget. Returns {targetFps, frameBudgetMs, totalCookMs, nodes[], warnings[]} and changes nothing. Use this to just measure; use optimize_performance when you want suggestions and the option to auto-shrink the slow TOPs.",
+        "Read-only: report cook times under a network (recursively by default, CPU + GPU, slowest node first) and warn about nodes that exceed the frame budget. Nodes that are not cooking now are marked stale, sorted last and left out of the total. Returns {targetFps, frameBudgetMs, totalCookMs, staleCount, nodes[], warnings[]} and changes nothing. Use this to just measure; use optimize_performance when you want suggestions and the option to auto-shrink the slow TOPs.",
       inputSchema: getTdPerformanceSchema.shape,
       outputSchema: getTdPerformanceOutputSchema.shape,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },

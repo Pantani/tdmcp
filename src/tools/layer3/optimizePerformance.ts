@@ -9,7 +9,9 @@ export const optimizePerformanceSchema = z.object({
     .number()
     .positive()
     .default(2)
-    .describe("Flag nodes whose last cook took at least this many milliseconds."),
+    .describe(
+      "Flag nodes still cooking whose last cook took at least this many milliseconds (CPU + GPU).",
+    ),
   apply: z
     .boolean()
     .default(false)
@@ -46,9 +48,23 @@ try:
         report["fatal"] = "Network not found: " + _p["path"]
     else:
         _scored = []
+        try:
+            _now = float(absTime.frame)
+        except Exception:
+            _now = None
+        def _ms(_o, *_names):
+            for _n in _names:
+                _v = getattr(_o, _n, None)
+                if _v is not None:
+                    return float(_v)
+            return 0.0
         for _c in _root.findChildren():
             try:
-                _ct = float(getattr(_c, "cookTime", 0.0) or 0.0)
+                # Skip ops that stopped cooking: their last cook time costs nothing now.
+                _last = getattr(_c, "cookAbsFrame", None)
+                if _now is not None and _last is not None and _now - float(_last) > 10:
+                    continue
+                _ct = _ms(_c, "cpuCookTime", "cookTime") + _ms(_c, "gpuCookTime")
             except Exception:
                 _ct = 0.0
             if _ct >= _p["threshold"]:

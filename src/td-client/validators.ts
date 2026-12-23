@@ -235,6 +235,16 @@ export const NodeErrorSchema = z.object({
   path: z.string(),
   message: z.string(),
   type: z.string().optional(),
+  source: z
+    .string()
+    .optional()
+    .describe(
+      'Set to "script" for a Python exception raised in a callback or extension; absent for cook errors.',
+    ),
+  info_log: z
+    .string()
+    .optional()
+    .describe("GLSL ops only: the compiler log from the docked Info DAT, with line numbers."),
 });
 export type TdNodeError = z.infer<typeof NodeErrorSchema>;
 
@@ -1193,11 +1203,16 @@ export const PerformanceSchema = z.object({
       z.object({
         path: z.string(),
         cook_time_ms: z.number().default(0),
+        cpu_cook_time_ms: z.number().optional(),
+        gpu_cook_time_ms: z.number().optional(),
         cook_count: z.number().optional(),
+        frames_since_cook: z.number().optional(),
+        stale: z.boolean().optional(),
       }),
     )
     .default([]),
   total_cook_time_ms: z.number().optional(),
+  stale_count: z.number().optional(),
   gpu_memory_mb: z.number().optional(),
 });
 export type TdPerformance = z.infer<typeof PerformanceSchema>;
