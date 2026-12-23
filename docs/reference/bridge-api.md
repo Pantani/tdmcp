@@ -233,17 +233,19 @@ These fields were added in v0.15.1. Reinstall the bridge and update the server t
 
 - **Script errors.** The error routes also list Python exceptions raised in callbacks and
   extensions, with their traceback and `source: "script"`. TouchDesigner keeps them after a
-  fix until you call `clearScriptErrors()` on the operator.
-- **GLSL logs.** A shader that fails to compile carries `info_log`, the compiler log with
-  line numbers.
+  fix until you call `clearScriptErrors()` on the operator. If the same text is already in
+  the operator's regular errors, it is listed once, without `source`.
+- **GLSL logs.** A shader that fails to compile can carry `info_log`, the compiler log with
+  line numbers. It is absent when the operator has no docked Info DAT or its text is empty.
 - **Cook times.** `cook_time_ms` is CPU plus GPU time in milliseconds, also split into
   `cpu_cook_time_ms` and `gpu_cook_time_ms`. A node that hasn't cooked for more than 10
   frames is marked `stale` and left out of `total_cook_time_ms`; `stale_count` says how
   many there are.
-- **Rejected parameters.** When a parameter update fails, `error.details.failures` lists
-  each parameter, and an invalid fixed-menu value includes its `valid_values`.
+- **Rejected parameters.** When a value can't be applied, `error.details.failures` lists each
+  parameter, and an invalid fixed-menu value includes its `valid_values`. An unknown
+  parameter name is rejected before anything is applied, with only `error.message`.
 - **Bridge component.** A create, update, delete or method request that targets the
-  bridge's own COMP returns `403`.
+  bridge's own COMP returns `403`. `/api/layout` isn't covered.
 
 ### Native interaction delivery
 

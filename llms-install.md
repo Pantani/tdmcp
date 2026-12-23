@@ -124,4 +124,4 @@ success.
   ignoring case and surrounding spaces. To require authentication, set the same
   `TDMCP_BRIDGE_TOKEN` in both the server's and TD's environment. With the `.tox` package,
   set its **Token** parameter before **Install** instead. An empty **Token** keeps the
-  `TDMCP_BRIDGE_TOKEN` already set in TD, but packages up to v0.15.0 clear it.
+  `TDMCP_BRIDGE_TOKEN` already set in TD, but packages up to v0.15.0 may clear it.

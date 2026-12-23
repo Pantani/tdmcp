@@ -80,16 +80,20 @@ exemplo `op('/project1/meu_comp').clearScriptErrors()`, e confira de novo.
 > *"Isto está lento — ache o gargalo e baixe a resolução onde não fizer falta."*
 
 A IA consegue medir os tempos de cook e otimizar as partes mais pesadas. Desde a v0.15.1,
-nodes marcados como `stale` não estão cozinhando agora, então não são o gargalo. Meça com o
-visual lento rodando.
+nodes marcados como `stale` não cozinharam nos 10 frames antes da medição, então ficam fora
+do total. Um node pesado que cozinha só de vez em quando ainda pode causar travadas, então
+meça enquanto a lentidão acontece, mais de uma vez se ela for e voltar.
 
 ## Outra máquina recebe 403 da ponte
 
 Por padrão, a ponte só aceita requisições do próprio computador. Para liberar outra
 máquina, defina `TDMCP_BRIDGE_ALLOW_LAN=1` e `TDMCP_BRIDGE_TOKEN` no ambiente do
 TouchDesigner, use o mesmo token no servidor tdmcp e reinicie os dois. Desde a v0.15.1,
-`TDMCP_BRIDGE_ALLOW_LAN` sozinho não basta mais. Veja
-[Segurança](/pt/reference/architecture#security).
+`TDMCP_BRIDGE_ALLOW_LAN` sozinho não basta mais.
+
+Algumas versões do TouchDesigner não informam o endereço de quem chama, e nelas a ponte não
+consegue barrar outras máquinas assim. Em rede compartilhada, defina um token ou bloqueie a
+porta `9980` no firewall. Veja [Segurança](/pt/reference/architecture#security).
 
 ## "Video generation needs a provider"
 

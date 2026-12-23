@@ -95,16 +95,20 @@ example `op('/project1/my_comp').clearScriptErrors()`, then check again.
 > won't hurt."*
 
 The AI can measure cook times and optimize the heaviest parts. Since v0.15.1, nodes marked
-`stale` aren't cooking now, so they aren't the bottleneck. Measure while the slow visual is
-running.
+`stale` hadn't cooked in the 10 frames before the measurement, so they are left out of the
+total. A heavy node that cooks only now and then can still cause stutter, so measure while
+the slowdown is happening, more than once if it comes and goes.
 
 ## Another machine gets a 403 from the bridge
 
 By default the bridge only accepts requests from its own computer. To allow another
 machine, set `TDMCP_BRIDGE_ALLOW_LAN=1` and `TDMCP_BRIDGE_TOKEN` in TouchDesigner's
 environment, set the same token on the tdmcp server, and restart both. Since v0.15.1,
-`TDMCP_BRIDGE_ALLOW_LAN` alone is no longer enough. See
-[Security](/reference/architecture#security).
+`TDMCP_BRIDGE_ALLOW_LAN` alone is no longer enough.
+
+Some TouchDesigner builds don't report the caller's address, and there the bridge can't
+block other machines this way. On a shared network, set a token or block port `9980` in the
+firewall. See [Security](/reference/architecture#security).
 
 ## "Video generation needs a provider"
 

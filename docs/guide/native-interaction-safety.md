@@ -195,8 +195,9 @@ behavior remains **UNVERIFIED**.
 
 Since v0.15.1, a successful follow also tints the target nodes for a moment: green for
 create, amber for edit, blue for inspect, violet for view, teal for layout and red for
-delete. They return to their own colour after 36 frames, and the receipt's `highlight`
-field reports the outcome. To turn it off, set `TDMCP_EDITOR_HIGHLIGHT_ENABLED=0` in
+delete. They return to their own colour after 36 frames by default
+(`TDMCP_EDITOR_HIGHLIGHT_FRAMES`, 1 to 600), and the receipt's `highlight` field reports
+the outcome. To turn it off, set `TDMCP_EDITOR_HIGHLIGHT_ENABLED=0` in
 TouchDesigner's environment. This has been tested offline only.
 
 ### Insert at the active selection

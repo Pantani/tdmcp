@@ -1435,7 +1435,8 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   [#180](https://github.com/Pantani/tdmcp/pull/180),
   [#183](https://github.com/Pantani/tdmcp/pull/183),
   [#184](https://github.com/Pantani/tdmcp/pull/184)). Access from another machine needs a
-  token, the bridge refuses changes to its own component, script errors and GLSL logs are
+  token, the bridge refuses to create, edit, delete or duplicate nodes in its own component
+  (`/api/layout` is not covered yet), script errors and GLSL logs are
   reported, and cook metrics skip idle nodes. Covered by offline tests only.
 - ⬜ Remaining before this gate closes: on a live exec-off bridge, validate the core set and
   the Perform-mode preview guard. On a live bridge, also validate the fixes above,

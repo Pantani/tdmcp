@@ -196,8 +196,9 @@ sessões sem UI não movem o editor. O comportamento headless real segue
 
 Desde a v0.15.1, um follow bem-sucedido também colore os nodes alvo por um instante:
 verde para create, âmbar para edit, azul para inspect, violeta para view, verde-azulado
-para layout e vermelho para delete. Eles voltam à própria cor após 36 frames, e o campo
-`highlight` do receipt informa o resultado. Para desligar, defina
+para layout e vermelho para delete. Eles voltam à própria cor após 36 frames por
+padrão (`TDMCP_EDITOR_HIGHLIGHT_FRAMES`, de 1 a 600), e o campo `highlight` do receipt
+informa o resultado. Para desligar, defina
 `TDMCP_EDITOR_HIGHLIGHT_ENABLED=0` no ambiente do TouchDesigner. Isso só foi testado
 offline.
 
