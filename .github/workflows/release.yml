@@ -112,11 +112,27 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      # Provenance attestation for the distributed .mcpb: id-token signs the
+      # SLSA statement via Sigstore, attestations writes it to the repo's
+      # attestation store. Same supply-chain guarantee the npm package already
+      # gets from `npm publish --provenance`.
+      id-token: write
+      attestations: write
     steps:
       - name: Download validated release artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: validated-release-artifacts
+
+      # Attest build provenance for the exact .mcpb bytes that get attached to
+      # the Release below (the artifact's digest is what consumers verify with
+      # `gh attestation verify tdmcp.mcpb --repo <owner>/<repo>`). We attest the
+      # one-click-install bundle here — the artifact this job distributes —
+      # rather than in `validate`; the .tgz already carries npm provenance.
+      - name: Attest .mcpb build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: tdmcp.mcpb
 
       - name: Publish GitHub Release
         env:

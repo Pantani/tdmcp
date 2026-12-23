@@ -28,6 +28,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **The one-click `.mcpb` bundle carries verifiable build provenance.** The release
+  workflow now emits a signed SLSA build-provenance attestation for `tdmcp.mcpb` via
+  `actions/attest-build-provenance`, giving the Claude Desktop one-click-install artifact
+  the same supply-chain guarantee the npm package already gets from `npm publish
+  --provenance`. Verify a downloaded bundle with
+  `gh attestation verify tdmcp.mcpb --repo <owner>/<repo>`.
 - **The bridge refuses mutations that target its own component (self-guard).** A
   create/update/delete/method request whose target path is inside the bridge's own COMP
   (e.g. its Web Server DAT) is refused with 403 — the agent cannot rewrite the server it
