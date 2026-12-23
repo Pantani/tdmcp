@@ -5,13 +5,18 @@ Promotes the two ``nodeX``/``nodeY`` scripts in ``src/tools/layout.ts`` off
 or to ``"auto"`` for the first free grid cell among its siblings.
 
 Cosmetic by nature, so a stale path is reported in ``missing`` instead of aborting the
-rest. Reaches TD globals via ``import td`` INSIDE the function so the module imports
-cleanly off-TD.
+rest. Nodes inside ``protected_path`` (the bridge's own COMP) are never moved: they are
+listed in ``skipped``, or the request is refused when it names nothing else. The COMP
+itself sits in the artist's network, so it can move.
+
+Reaches TD globals via ``import td`` INSIDE the function so the module imports cleanly
+off-TD.
 """
 
 import math
 
 from mcp.services import api_service
+from mcp.services.layout_guard import ProtectedLayoutError, is_inside
 
 AUTO = "auto"
 
@@ -43,22 +48,32 @@ def _shift_docked(node, dx, dy):
             pass
 
 
-def apply_layout(positions, include_docked=True):
-    """Move each node and return ``{moved, missing}`` path lists."""
+def _move(node, target, include_docked):
+    x, y = api_service._auto_position(node.parent(), ignore=node) if target == AUTO else target
+    dx, dy = x - node.nodeX, y - node.nodeY
+    node.nodeX = x
+    node.nodeY = y
+    if include_docked:
+        _shift_docked(node, dx, dy)
+
+
+def _classify(node, protected_path):
+    if node is None:
+        return "missing"
+    return "skipped" if is_inside(node, protected_path) else "moved"
+
+
+def apply_layout(positions, include_docked=True, protected_path=None):
+    """Move each node and return ``{moved, missing, skipped}`` path lists."""
     import td
 
     _validate(positions)
-    report = {"moved": [], "missing": []}
-    for path, target in positions.items():
-        node = td.op(path)
-        if node is None:
-            report["missing"].append(path)
-            continue
-        x, y = api_service._auto_position(node.parent(), ignore=node) if target == AUTO else target
-        dx, dy = x - node.nodeX, y - node.nodeY
-        node.nodeX = x
-        node.nodeY = y
-        if include_docked:
-            _shift_docked(node, dx, dy)
-        report["moved"].append(path)
+    nodes = {path: td.op(path) for path in positions}
+    report = {"moved": [], "missing": [], "skipped": []}
+    for path, node in nodes.items():
+        report[_classify(node, protected_path)].append(path)
+    if nodes and len(report["skipped"]) == len(nodes):
+        raise ProtectedLayoutError(protected_path)
+    for path in report["moved"]:
+        _move(nodes[path], positions[path], include_docked)
     return report

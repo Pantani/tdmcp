@@ -4,11 +4,16 @@ No caller code is evaluated.  Context is compact and contains only paths,
 rectangles, dock relationships and edges.  Apply re-derives the fingerprint,
 snapshots every touched attribute, verifies exact readback and rolls back on any
 partial failure.
+
+``protected_path`` is the bridge's own COMP.  A recursive layout never descends into
+it and reports it in ``skipped_networks``; context and apply filter the same way, so
+their fingerprints agree.  Applying a layout rooted in it is refused.
 """
 
 import hashlib
 import json
 
+from mcp.services.layout_guard import ProtectedLayoutError, is_inside
 
 MAX_NETWORKS = 16
 MAX_HOSTS = 512
@@ -107,17 +112,23 @@ def _comp_children(parent):
     ]
 
 
-def _network_parents(root, recursive):
+def _network_parents(root, recursive, protected_path=None):
+    """The networks to lay out, and the paths of those left out as protected."""
     parents = [root]
+    skipped = []
     if not recursive:
-        return parents
+        return parents, skipped
     cursor = 0
     while cursor < len(parents):
-        parents.extend(_comp_children(parents[cursor]))
+        children = _comp_children(parents[cursor])
+        allowed = [child for child in children if str(child.path) != protected_path]
+        if len(allowed) < len(children):
+            skipped.append(protected_path)
+        parents.extend(allowed)
         if len(parents) > MAX_NETWORKS:
             raise InvalidAnnotationLayoutError("recursive layout exceeds network cap")
         cursor += 1
-    return parents
+    return parents, skipped
 
 
 def _positive_area_contains(annotation, node):
@@ -229,7 +240,7 @@ def _fingerprint(networks, root_path, recursive):
     return hashlib.sha256(body).hexdigest()
 
 
-def get_layout_context(root_path, recursive=False):
+def get_layout_context(root_path, recursive=False, protected_path=None):
     root_path = _path(root_path, "root_path")
     if type(recursive) is not bool:  # noqa: E721
         raise InvalidAnnotationLayoutError("recursive must be a boolean")
@@ -237,15 +248,23 @@ def get_layout_context(root_path, recursive=False):
     root = td.op(root_path)
     if root is None or not bool(getattr(root, "isCOMP", False)):
         raise AnnotationLayoutNotFoundError("layout root COMP was not found")
-    networks = [
-        _network_context(parent) for parent in _network_parents(root, recursive)
-    ]
+    parents, skipped = _network_parents(root, recursive, protected_path)
+    networks = [_network_context(parent) for parent in parents]
     return {
         "root_path": root_path,
         "recursive": recursive,
         "fingerprint": _fingerprint(networks, root_path, recursive),
         "networks": networks,
+        "skipped_networks": skipped,
     }
+
+
+def _refuse_protected_root(root_path, protected_path):
+    root = _td_module().op(root_path)
+    if root is None or not protected_path:
+        return
+    if str(root.path) == protected_path or is_inside(root, protected_path):
+        raise ProtectedLayoutError(protected_path)
 
 
 def _position(value, field):
@@ -405,7 +424,7 @@ def _restore(snapshots):
     return errors
 
 
-def _prepare_apply(body):
+def _prepare_apply(body, protected_path):
     if not isinstance(body, dict):
         raise InvalidAnnotationLayoutError("layout body must be an object")
     root_path = _path(body.get("root_path"), "root_path")
@@ -413,7 +432,8 @@ def _prepare_apply(body):
     fingerprint = body.get("fingerprint")
     if not isinstance(fingerprint, str) or len(fingerprint) != 64:
         raise InvalidAnnotationLayoutError("fingerprint must be a SHA-256 string")
-    context = get_layout_context(root_path, recursive)
+    _refuse_protected_root(root_path, protected_path)
+    context = get_layout_context(root_path, recursive, protected_path)
     if context["fingerprint"] != fingerprint:
         raise StaleAnnotationLayoutError(
             "network changed after annotation layout planning"
@@ -465,8 +485,8 @@ def _resized_count(snapshots, plans):
     )
 
 
-def apply_layout(body):
-    root_path, fingerprint, plans, snapshots = _prepare_apply(body)
+def apply_layout(body, protected_path=None):
+    root_path, fingerprint, plans, snapshots = _prepare_apply(body, protected_path)
     try:
         changed = _apply_snapshots(snapshots, plans)
     except Exception as exc:  # noqa: BLE001

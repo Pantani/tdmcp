@@ -307,6 +307,82 @@ describe("layer 2 tool handlers", () => {
     expect(execScript).toContain('"/project1/b":[200,0]');
   });
 
+  it("arrange_network reports bridge internals the layout route left out", async () => {
+    server.use(
+      http.get(`${TD_BASE}/api/network/:seg/topology`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            nodes: [
+              { path: "/project1/a", type: "noiseTOP", name: "a" },
+              { path: "/project1/tdmcp_bridge", type: "baseCOMP", name: "tdmcp_bridge" },
+              { path: "/project1/tdmcp_bridge/webserver", type: "webserverDAT", name: "webserver" },
+            ],
+            connections: [],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/layout`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            moved: ["/project1/a", "/project1/tdmcp_bridge"],
+            missing: [],
+            skipped: ["/project1/tdmcp_bridge/webserver"],
+          },
+        }),
+      ),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), { path: "/project1", recursive: true });
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toContain("Arranged 2 node(s)");
+    expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
+    expect(textOf(result)).toContain("/project1/tdmcp_bridge/webserver");
+  });
+
+  it("arrange_network annotation_aware reports the bridge network it left out", async () => {
+    let applyBody: { networks: Array<{ path: string }> } | undefined;
+    const fingerprint = "a".repeat(64);
+    server.use(
+      http.post(`${TD_BASE}/api/editor/annotation-layout/context`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            root_path: "/project1",
+            recursive: true,
+            fingerprint,
+            networks: [
+              {
+                path: "/project1",
+                nodes: [{ path: "/project1/tdmcp_bridge", x: 0, y: 0, w: 100, h: 60 }],
+                annotations: [],
+                docked: [],
+                edges: [],
+              },
+            ],
+            skipped_networks: ["/project1/tdmcp_bridge"],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/editor/annotation-layout/apply`, async ({ request }) => {
+        applyBody = (await request.json()) as typeof applyBody;
+        return HttpResponse.json({
+          ok: true,
+          data: { applied: true, rolled_back: false, moved: 1, resized_annotations: 0 },
+        });
+      }),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), {
+      path: "/project1",
+      recursive: true,
+      annotation_aware: true,
+    });
+    expect(result.isError).not.toBe(true);
+    expect(applyBody?.networks.map((network) => network.path)).toEqual(["/project1"]);
+    expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
+    expect(textOf(result)).toContain("skipped_networks");
+  });
+
   it("arrange_network applies annotation-aware plans without raw exec", async () => {
     let applyBody: Record<string, unknown> | undefined;
     server.use(

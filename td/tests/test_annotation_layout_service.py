@@ -299,6 +299,31 @@ class AnnotationLayoutServiceTests(unittest.TestCase):
         self.assertIn(target, root.children)
         self.assertIn(annotation, root.children)
 
+    def test_protected_network_is_left_out_before_the_network_cap(self):
+        root, *_unused = self._network()
+        inner = _Node("/project1/layout/bridge/inner", 31, is_comp=True)
+        bridge = _Node(
+            "/project1/layout/bridge", 30, is_comp=True, children=[inner]
+        )
+        root.children.append(bridge)
+        self._install(bridge, inner)
+
+        with mock.patch.object(service, "MAX_NETWORKS", 1):
+            context = service.get_layout_context(root.path, True, bridge.path)
+
+        self.assertEqual([item["path"] for item in context["networks"]], [root.path])
+        self.assertEqual(context["skipped_networks"], [bridge.path])
+        # The COMP itself is still an ordinary node of the parent network.
+        self.assertIn(
+            bridge.path, [item["path"] for item in context["networks"][0]["nodes"]]
+        )
+        self.assertEqual(
+            service.get_layout_context(root.path, False, bridge.path)[
+                "skipped_networks"
+            ],
+            [],
+        )
+
     def test_apply_success_moves_nodes_and_resizes_annotation_with_exact_readback(self):
         root, source, _target, _docked, annotation = self._network()
         context = service.get_layout_context(root.path)

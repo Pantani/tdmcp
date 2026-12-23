@@ -249,7 +249,7 @@ class RoutingTests(unittest.TestCase):
             {"root_path": "/project1/show", "recursive": True},
         )
         ac.annotation_layout_service.get_layout_context.assert_called_once_with(
-            "/project1/show", recursive=True
+            "/project1/show", recursive=True, protected_path=None
         )
 
         body = {
@@ -259,7 +259,9 @@ class RoutingTests(unittest.TestCase):
             "networks": [],
         }
         ac._route("POST", "/api/editor/annotation-layout/apply", {}, body)
-        ac.annotation_layout_service.apply_layout.assert_called_once_with(body)
+        ac.annotation_layout_service.apply_layout.assert_called_once_with(
+            body, protected_path=None
+        )
         self.assertIsNone(
             ac._undo_label("POST", "/api/editor/annotation-layout/context")
         )
@@ -1815,6 +1817,131 @@ class SelfGuardTests(unittest.TestCase):
                 _StubWebserver(),
             )
         self.assertEqual(resp["statusCode"], 200)
+
+    # --- layout routes: the bridge COMP is an ordinary node of the artist's network,
+    # its inside is off limits, and a mixed request still arranges the rest.
+
+    def _layout_graph(self):
+        def node(path, *children):
+            return types.SimpleNamespace(
+                path=path,
+                id=path,
+                OPType="baseCOMP" if children else "nullTOP",
+                isCOMP=bool(children),
+                children=list(children),
+                docked=[],
+                inputConnectors=[],
+                nodeX=0,
+                nodeY=0,
+                nodeWidth=100,
+                nodeHeight=50,
+            )
+
+        webserver = node("/project1/tdmcp_bridge/webserver")
+        inner = node("/project1/tdmcp_bridge/modules", node("/project1/tdmcp_bridge/modules/x"))
+        bridge = node("/project1/tdmcp_bridge", webserver, inner)
+        sibling = node("/project1/tdmcp_bridge2", node("/project1/tdmcp_bridge2/a"))
+        noise = node("/project1/noise1")
+        root = node("/project1", bridge, noise, sibling)
+        graph = {}
+        pending = [root]
+        while pending:
+            current = pending.pop()
+            graph[current.path] = current
+            pending.extend(current.children)
+        # An alias TD resolves to a bridge-internal node.
+        graph["/project1/noise1/../tdmcp_bridge/webserver"] = webserver
+        patcher = mock.patch.object(sys.modules["td"], "op", graph.get, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return graph
+
+    def _post(self, uri, body):
+        resp = ac.handle(
+            self._req("POST", uri, data=json.dumps(body)), {}, _StubWebserver()
+        )
+        return resp["statusCode"], json.loads(resp["data"])
+
+    def test_layout_moves_the_bridge_comp_but_never_its_inside(self):
+        graph = self._layout_graph()
+        inside = "/project1/tdmcp_bridge/webserver"
+        alias = "/project1/noise1/../tdmcp_bridge/webserver"
+        moved = [
+            "/project1/noise1",
+            "/project1/tdmcp_bridge",
+            "/project1/tdmcp_bridge2/a",
+        ]
+        status, payload = self._post(
+            "/api/layout",
+            {"positions": {path: [200, 100] for path in [*moved, inside, alias]}},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            payload["data"], {"moved": moved, "missing": [], "skipped": [inside, alias]}
+        )
+        self.assertEqual([graph[path].nodeX for path in moved], [200, 200, 200])
+        self.assertEqual(graph[inside].nodeX, 0)
+
+    def test_layout_aimed_only_at_bridge_internals_is_forbidden(self):
+        graph = self._layout_graph()
+        for target in ([200, 100], "auto"):
+            with self.subTest(target=target):
+                status, payload = self._post(
+                    "/api/layout",
+                    {"positions": {"/project1/tdmcp_bridge/webserver": target}},
+                )
+                self.assertEqual(status, 403)
+                self.assertEqual(payload["error"]["code"], "forbidden")
+                self.assertIn("bridge's own component", payload["error"]["message"])
+        self.assertEqual(graph["/project1/tdmcp_bridge/webserver"].nodeX, 0)
+
+    def test_recursive_annotation_layout_arranges_around_the_bridge(self):
+        graph = self._layout_graph()
+        request = {"root_path": "/project1", "recursive": True}
+        status, payload = self._post("/api/editor/annotation-layout/context", request)
+        self.assertEqual(status, 200)
+        context = payload["data"]
+        self.assertEqual(
+            [network["path"] for network in context["networks"]],
+            ["/project1", "/project1/tdmcp_bridge2"],
+        )
+        self.assertEqual(context["skipped_networks"], ["/project1/tdmcp_bridge"])
+        plans = [
+            {
+                "path": network["path"],
+                "positions": {item["path"]: [300, 40] for item in network["nodes"]},
+            }
+            for network in context["networks"]
+        ]
+        status, payload = self._post(
+            "/api/editor/annotation-layout/apply",
+            {**request, "fingerprint": context["fingerprint"], "networks": plans},
+        )
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["data"]["moved"], 4)
+        self.assertEqual(graph["/project1/tdmcp_bridge"].nodeX, 300)
+        self.assertEqual(graph["/project1/tdmcp_bridge/webserver"].nodeX, 0)
+
+    def test_annotation_layout_rooted_in_the_bridge_reads_but_cannot_apply(self):
+        self._layout_graph()
+        for root in ("/project1/tdmcp_bridge", "/project1/tdmcp_bridge/modules"):
+            with self.subTest(root=root):
+                request = {"root_path": root, "recursive": True}
+                status, payload = self._post(
+                    "/api/editor/annotation-layout/context", request
+                )
+                self.assertEqual(status, 200)
+                self.assertTrue(payload["data"]["networks"])
+                # Even with no network path in the body for the generic guard to see.
+                status, _payload = self._post(
+                    "/api/editor/annotation-layout/apply",
+                    {
+                        **request,
+                        "fingerprint": payload["data"]["fingerprint"],
+                        "networks": [],
+                    },
+                )
+                self.assertEqual(status, 403)
 
 
 if __name__ == "__main__":

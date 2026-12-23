@@ -118,6 +118,10 @@ function explicitPlacementVerb(status: "applied" | "unchanged" | "replayed") {
   return "Verified";
 }
 
+function skippedNote(skipped: readonly string[]) {
+  return skipped.length === 0 ? "" : " Left out the inside of the tdmcp bridge's own component.";
+}
+
 export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkArgs) {
   const input = arrangeNetworkSchema.parse(args);
   return guardTd(
@@ -139,6 +143,7 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
       }
       if (input.annotation_aware) {
         const context = await ctx.client.getAnnotationLayoutContext(input.path, input.recursive);
+        const skipped = context.skipped_networks;
         const plans = context.networks.map((network) => ({
           path: network.path,
           ...planAnnotationAwareLayout({
@@ -162,7 +167,7 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
           { units: 0, hosts: 0, docked: 0, annotations: 0, resized_annotations: 0 },
         );
         if (planned.hosts + planned.annotations === 0) {
-          return { mode: "annotation_aware" as const, planned, apply: null };
+          return { mode: "annotation_aware" as const, planned, apply: null, skipped };
         }
         const apply = await ctx.client.applyAnnotationLayout({
           root_path: context.root_path,
@@ -174,17 +179,17 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
             annotation_bounds: plan.annotation_bounds,
           })),
         });
-        return { mode: "annotation_aware" as const, planned, apply };
+        return { mode: "annotation_aware" as const, planned, apply, skipped };
       }
 
       const topology = await ctx.client.getNetworkTopology(input.path, input.recursive);
       const nodes = topology.nodes.map((n) => n.path);
       const edges = topology.connections.map((c) => ({ from: c.source_path, to: c.target_path }));
       const positions = computeLayoutByParent(nodes, edges);
-      if (nodes.length > 0) {
-        await applyPositions(ctx.client, positions, input.include_docked);
-      }
-      return { mode: "legacy" as const, arranged: Object.keys(positions).length };
+      const skipped =
+        nodes.length > 0 ? await applyPositions(ctx.client, positions, input.include_docked) : [];
+      const arranged = Object.keys(positions).length - skipped.length;
+      return { mode: "legacy" as const, arranged, skipped };
     },
     (result) => {
       if (result.mode === "explicit") {
@@ -198,15 +203,21 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
         return jsonResult(
           result.arranged === 0
             ? `No nodes to arrange under ${input.path}.`
-            : `Arranged ${result.arranged} node(s) under ${input.path} into a left→right data-flow layout.`,
-          { path: input.path, arranged: result.arranged, recursive: input.recursive },
+            : `Arranged ${result.arranged} node(s) under ${input.path} into a left→right data-flow layout.${skippedNote(result.skipped)}`,
+          {
+            path: input.path,
+            arranged: result.arranged,
+            recursive: input.recursive,
+            ...(result.skipped.length > 0 && { skipped: result.skipped }),
+          },
         );
       }
       const arranged = result.apply?.moved ?? 0;
+      const note = skippedNote(result.skipped);
       return jsonResult(
         result.apply === null
-          ? `No nodes or annotations to arrange under ${input.path}.`
-          : `Arranged ${arranged} operator(s) under ${input.path} with annotation-aware grouping.`,
+          ? `No nodes or annotations to arrange under ${input.path}.${note}`
+          : `Arranged ${arranged} operator(s) under ${input.path} with annotation-aware grouping.${note}`,
         {
           path: input.path,
           recursive: input.recursive,
@@ -215,6 +226,7 @@ export async function arrangeNetworkImpl(ctx: ToolContext, args: ArrangeNetworkA
           annotation_padding: input.annotation_padding,
           planned: result.planned,
           apply: result.apply,
+          ...(result.skipped.length > 0 && { skipped_networks: result.skipped }),
         },
       );
     },

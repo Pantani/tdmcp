@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`arrange_network` works on a network that contains the bridge.** With `recursive` and
+  `annotation_aware`, the whole request was refused with 403. It now arranges everything
+  except the inside of the bridge's own component, and says so. Reinstall the bridge to
+  get this fix.
+
+### Security
+
+- **Layout requests can no longer move nodes inside the bridge's own component.**
+  `POST /api/layout` wasn't covered by the self-guard. It now leaves those nodes alone and
+  lists them in `skipped`, or returns 403 when the request names nothing else. The bridge
+  COMP itself can still be moved within your network.
+
 ## [0.15.1] - 2026-12-23
 
 Bridge security hardening, and diagnostics that report script errors, GLSL logs and cook
