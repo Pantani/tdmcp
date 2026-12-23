@@ -84,7 +84,7 @@ You cannot do this from the shell. **Present this to the user verbatim and wait:
 > 3. Paste this **one line** and press Enter:
 >
 > ```python
-> import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
+> import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.2/td/bootstrap.py").read().decode())
 > ```
 >
 > If you get `HTTP Error 404`, that version's tag is still being published. Replace the

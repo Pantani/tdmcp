@@ -35,7 +35,7 @@ All create the same idempotent `tdmcp_bridge` COMP and can be undone with
 (`Dialogs → Textport and DATs`):
 
 ```python
-import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.1/td/bootstrap.py").read().decode())
+import urllib.request; exec(urllib.request.urlopen("https://github.com/Pantani/tdmcp/raw/v0.15.2/td/bootstrap.py").read().decode())
 ```
 
 If you get `HTTP Error 404`, that version's tag is still being published. Replace the
@@ -63,18 +63,35 @@ Maintainers regenerate the distributable package once per release so users get t
 drag-and-drop flow above. From a clone with TouchDesigner running (bridge installed,
 `ALLOW_EXEC` enabled):
 
+`export_package` runs in TouchDesigner's own Python process, so it serializes whatever
+`install` module is already imported there. **Before building a fix release**, overwrite
+the on-disk `td/modules/` from this checkout and either fully restart TouchDesigner or run
+`from mcp import dev; dev.reload_bridge()` in the Textport — otherwise the `.tox` embeds
+the pre-fix installer callback even though `--repo-zip` points at the new tag.
+
+Then build the file **without `--release`**, inspect it, and only upload the same file to
+the Release once the fix is confirmed:
+
 ```bash
-npm run build:bridge-tox                       # -> dist/tdmcp_bridge_package.tox, tag-pinned to package.json version
-npm run build:bridge-tox -- --release v0.15.1  # build AND attach it to that GitHub Release in one step
+# 1. Build locally (no upload yet).
+npm run build:bridge-tox                                     # -> dist/tdmcp_bridge_package.tox, tag-pinned to package.json version
+
+# 2. Inspect: unzip the .tox and confirm Install's callback has the fix
+#    (for v0.15.2, the `certifi` fallback branch in the macOS cert path).
+unzip -p dist/tdmcp_bridge_package.tox | strings | rg -i "certifi|CERTIFICATE"
+
+# 3. Upload the same file to the Release.
+gh release upload v0.15.2 dist/tdmcp_bridge_package.tox --clobber
 ```
 
-It drives `install.export_package(...)` over the bridge's `/api/exec` — so you
-don't touch the Textport either — and prints the exact zip URL the package is
-pinned to. With `--release <tag>` (or a bare `--release`, which defaults to
-`v<package.json version>`) it also runs `gh release upload <tag> … --clobber`, so
-the whole maintainer step is one command. CI cannot do this — a `.tox` can only be
-serialized inside a live TD session — so the release workflow instead **warns**
-(in its job summary) when a published release is missing the `.tox`.
+`--release <tag>` (or a bare `--release`, which defaults to `v<package.json version>`)
+runs steps 1 and 3 together — use it only once you've already verified a build on this
+version of the installer, since it uploads before you can inspect. CI cannot do this at
+all — a `.tox` can only be serialized inside a live TD session — so the release workflow
+instead **warns** (in its job summary) when a published release is missing the `.tox`.
+
+It drives `install.export_package(...)` over the bridge's `/api/exec`, so you
+don't touch the Textport either, and prints the exact zip URL the package is pinned to.
 
 Flags: `--release <tag>`, `--out <path>`, `--repo-zip <url>` (override the tag
 pin), `--host`, `--port`, `--token`. If the bridge is offline the command prints

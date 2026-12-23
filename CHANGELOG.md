@@ -6,10 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Changed
+## [0.15.2] - 2026-12-23
 
-- **The roadmap reflects the v0.15.1 release.** It is listed as released, with the npm
-  publish still pending, and the signed `.mcpb` build provenance is marked as shipped.
+Two bridge fixes on top of v0.15.1: `arrange_network` works again on networks that contain
+the bridge, and the installer no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected
+macOS TouchDesigner builds. **Reinstall the bridge, then activate it: fully restart
+TouchDesigner, or run `from mcp import dev; dev.reload_bridge()` in the Textport.**
+Reinstalling copies the new files to disk, but TouchDesigner keeps the cached Python
+modules until it is restarted or told to reload, so the running bridge would still have
+the old layout and cert behavior. Update the server to v0.15.2 at the same time. No
+breaking tool-API change against v0.15.1.
 
 ### Fixed
 
@@ -17,17 +23,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `annotation_aware`, the whole request was refused with 403. It now arranges everything
   except the inside of the bridge's own component, and says so. Reinstall the bridge to
   get this fix.
+  ([#187](https://github.com/Pantani/tdmcp/pull/187))
 - **Recursive annotation-aware `arrange_network` works when the network has annotations.**
   It treated the COMPs inside each annotation as networks to arrange, so a single
   annotation failed with "recursive layout exceeds network cap". It no longer goes inside
   annotations. Reinstall the bridge to get this fix.
+  ([#187](https://github.com/Pantani/tdmcp/pull/187))
 - **Bridge install no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected macOS
   builds.** Some TouchDesigner builds, such as 2025.33230, look for HTTPS certificates in a
   folder that doesn't exist. The `.tox` package's **Install** and `td/bootstrap.py` now fall
-  back to the certificates bundled with TouchDesigner, and still verify them. The `.tox`
-  attached to v0.15.1 was replaced on 2026-12-23 with one that has this fix, so download it
-  again if yours fails. The one-line Textport install fetches `bootstrap.py` first, so it still
-  needs the one-time setting described in Troubleshooting.
+  back to the certificates bundled with TouchDesigner, and still verify them. The one-line
+  Textport install fetches `bootstrap.py` first, so it still needs the one-time setting
+  described in Troubleshooting.
+  ([#189](https://github.com/Pantani/tdmcp/pull/189))
 
 ### Security
 
@@ -35,6 +43,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `POST /api/layout` wasn't covered by the self-guard. It now leaves those nodes alone and
   lists them in `skipped`, or returns 403 when the request names nothing else. The bridge
   COMP itself can still be moved within your network.
+  ([#187](https://github.com/Pantani/tdmcp/pull/187))
 
 ## [0.15.1] - 2026-12-23
 
@@ -3904,7 +3913,8 @@ API on its first live run, and is fail-forward (per-item warnings, never throws)
 [0.8.0]: https://github.com/Pantani/tdmcp/compare/v0.7.1...fa7d33c2a8093d85cbad6226f62f28714a0af8fb
 [0.7.1]: https://github.com/Pantani/tdmcp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Pantani/tdmcp/compare/v0.6.1...v0.7.0
-[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/Pantani/tdmcp/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/Pantani/tdmcp/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Pantani/tdmcp/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Pantani/tdmcp/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pantani/tdmcp/compare/v0.13.2...v0.14.0

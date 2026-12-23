@@ -72,9 +72,11 @@ internet (GitHub).
 Some TouchDesigner builds for macOS look for HTTPS certificates in a folder that doesn't
 exist, so the bridge can't be downloaded. This was seen on build 2025.33230.
 
-**Using the `.tox`?** Download it again from the
-[latest release](https://github.com/Pantani/tdmcp/releases/latest) and replace the old one.
-The v0.15.1 file was updated on 2026-12-23 and no longer has this problem.
+**Using the `.tox`?** Check the
+[latest release](https://github.com/Pantani/tdmcp/releases/latest): if a v0.15.2 (or later)
+`.tox` is attached there, download it and replace the old one — the attached file no longer
+has this problem. If the release page doesn't have a `.tox` yet (attaching it is a manual
+post-release step), use the Textport workaround below in the meantime.
 
 **Using the one-line Textport install?** First point TouchDesigner at the certificates it already includes:
 
