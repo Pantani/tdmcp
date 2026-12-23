@@ -88,6 +88,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `setup`'s real floor, the `CLAUDE.md` lint command matches the actual Biome glob, and
   the Kinect physical-installations guide documents the in-TD environment-diagnostic
   script (`create-kinect-environment-diagnostic-td.py`), EN and PT.
+- **The docs match the current bridge behavior.** The bridge API, environment, security and
+  troubleshooting pages cover script errors, GLSL logs, cook metrics, the self-guard and the
+  editor highlight. The Portuguese pages no longer say that a token enables arbitrary
+  Python, or that a cross-origin request gets a 401 (it gets a 403).
 
 ### Fixed
 
