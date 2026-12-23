@@ -199,9 +199,10 @@ interfaces, so run it only on a trusted network.
   parameter before you click **Install**.
 
 The two `ALLOW` settings are on when the value is `1`, `true`, `yes` or `on`, in any case.
-The package's **Install** button overwrites two of these settings for the running
-TouchDesigner process: an empty **Token** clears `TDMCP_BRIDGE_TOKEN`, and **Allow Exec**
-sets `TDMCP_BRIDGE_ALLOW_EXEC`.
+The package's **Install** button changes two of these settings for the running
+TouchDesigner process: a filled **Token** replaces `TDMCP_BRIDGE_TOKEN`, and **Allow Exec**
+sets `TDMCP_BRIDGE_ALLOW_EXEC`. An empty **Token** keeps the current token; packages up to
+v0.15.0 may clear it.
 
 Details:
 [Security](https://pantani.github.io/tdmcp/reference/architecture#security).

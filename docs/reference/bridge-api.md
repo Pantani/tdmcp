@@ -149,12 +149,12 @@ All responses use the envelope `{ "ok": true, "data": … }` or
 | POST | `/api/packages/reconcile/apply` | revalidate a plan and apply explicit Bypass or broker-authorized/YOLO Delete; Keep is a client-side no-op |
 | POST | `/api/exec` | run Python `{script,return_output?}` |
 | POST | `/api/nodes/{path}/method` | call `{method,args?,kwargs?}` |
-| GET | `/api/nodes/{path}/errors` | node errors |
+| GET | `/api/nodes/{path}/errors` | node errors; see [Errors and cook metrics](#errors-and-cook-metrics) |
 | GET | `/api/preview/{path}` | TOP as base64 PNG |
 | POST | `/api/batch` | `{operations:[…]}` (create/update/delete/connect). Batch delete defaults to fail-closed `Keep` (`ok:false`); use explicit `mode:"bypass"`, explicit `confirmation_policy:"yolo"`, or the standalone broker-backed delete flow. |
 | GET | `/api/network/{path}/errors` | recursive errors |
 | GET | `/api/network/{path}/topology` | nodes + connections |
-| GET | `/api/network/{path}/performance` | cook times |
+| GET | `/api/network/{path}/performance` | cook times; see [Errors and cook metrics](#errors-and-cook-metrics) |
 | POST | `/api/connect` | connect `{source_path,target_path,source_output?,target_input?}` (index-aware) |
 | POST | `/api/disconnect` | disconnect `{to_path,from_path?,to_input?}` (by target, optionally by source/input) |
 | GET | `/api/nodes/{path}/params?modes=true` | parameter values **+ modes** (`keys?`, `non_default_only?`) |
@@ -226,6 +226,26 @@ match count is complete. `/api/code/search` ranks fresh DAT bodies and parameter
 expressions locally, redacts before matching, returns only bounded excerpts and
 reports node/document/parameter/byte/time exhaustion without an embedding or
 raw-Python fallback. See [Live project search](/guide/live-project-search).
+
+### Errors and cook metrics
+
+These fields were added in v0.15.1. Reinstall the bridge and update the server together.
+
+- **Script errors.** The error routes also list Python exceptions raised in callbacks and
+  extensions, with their traceback and `source: "script"`. TouchDesigner keeps them after a
+  fix until you call `clearScriptErrors()` on the operator. If the same text is already in
+  the operator's regular errors, it is listed once, without `source`.
+- **GLSL logs.** A shader that fails to compile can carry `info_log`, the compiler log with
+  line numbers. It is absent when the operator has no docked Info DAT or its text is empty.
+- **Cook times.** `cook_time_ms` is CPU plus GPU time in milliseconds, also split into
+  `cpu_cook_time_ms` and `gpu_cook_time_ms`. A node that hasn't cooked for more than 10
+  frames is marked `stale` and left out of `total_cook_time_ms`; `stale_count` says how
+  many there are.
+- **Rejected parameters.** When a value can't be applied, `error.details.failures` lists each
+  parameter, and an invalid fixed-menu value includes its `valid_values`. An unknown
+  parameter name is rejected before anything is applied, with only `error.message`.
+- **Bridge component.** A create, update, delete or method request that targets the
+  bridge's own COMP returns `403`. `/api/layout` isn't covered.
 
 ### Native interaction delivery
 

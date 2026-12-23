@@ -72,14 +72,16 @@ The project has grown through five arcs:
 
 Prepared, CHANGELOG entry dated 2026-12-23; the tag, GitHub Release and npm publish
 follow the release PR. It has **no breaking tool-API change** against v0.15.0.
-Reinstall the bridge and update the server together.
+Reinstall the bridge and update the server together. Everything below is covered by offline
+tests only; none of it has been validated in a live TouchDesigner.
 
-- ✅ **Bridge security.** Access from another machine now requires `TDMCP_BRIDGE_TOKEN`,
-  the bridge refuses edits to its own component, reinstalling keeps an existing token,
+- 🧪 **Bridge security.** Access from another machine now requires `TDMCP_BRIDGE_TOKEN`,
+  the bridge refuses to create, edit, delete or duplicate nodes in its own component
+  (`/api/layout` can still move them), reinstalling keeps an existing token,
   and an exported `.tox` no longer carries local paths.
-- ✅ **Diagnostics.** Script errors and GLSL compiler logs are reported, idle nodes no
+- 🧪 **Diagnostics.** Script errors and GLSL compiler logs are reported, idle nodes no
   longer count in cook metrics, and cook counts and times are correct.
-- ✅ **Agent guidance.** The server instructions carry per-family building tips, invalid
+- 🧪 **Agent guidance.** The server instructions carry per-family building tips, invalid
   menu values return the valid ones, and the editor highlights the nodes being changed.
 
 ### v0.15.0 — AI image, video and music generation (opt-in)
@@ -252,7 +254,8 @@ divergence. PASS / FAIL / UNVERIFIED boundaries are unchanged by the release:
   pass. Wave 8 later closes authenticated route-level insertion, TOX overwrite
   and response-loss recovery, package apply, and custom-parameter rollback on
   the same build. Actual headless TD and other builds remain **UNVERIFIED**;
-  colour highlight and public custom-parameter EXPORT mode are **HELD**.
+  public custom-parameter EXPORT mode is **HELD**. Colour highlight was held here too and
+  was added in v0.15.1, tested offline only.
 - **Wave 7 undo boundary and local plugin diagnosis.** A real multi-request
   probe is **FAIL** for one native undo block across a complete MCP tool: TD
   terminates dangling blocks when each Web Server DAT callback returns. Keep one
@@ -429,8 +432,8 @@ divergence. PASS / FAIL / UNVERIFIED boundaries are unchanged by the release:
   remote skill catalogs/installers and persistent workspace snapshot/restore
   remain separately scoped work. Selection-to-component is not a pending
   promotion: the current TD 2025.32820 collapse path is a recorded live NO-GO.
-- Transient colour highlight needs compare-and-swap restoration under overlap
-  and artist edits. Insert, TOX, package and custom-parameter routes still need
+- Transient colour highlight was added in v0.15.1 with per-node restoration under
+  overlap and artist edits; it still needs a live TouchDesigner run. Insert, TOX, package and custom-parameter routes still need
   headless and other-build validation before broader claims. The direct EXPORT
   primitive needs a public source-ownership, rollback and idempotency contract
   before promotion.
@@ -458,7 +461,7 @@ divergence. PASS / FAIL / UNVERIFIED boundaries are unchanged by the release:
 #### Local-copilot follow-ups (not implemented in Waves 4–5)
 
 - Plan-preview-commit remains separately scoped; action-aware follow shipped in
-  Wave 7, while colour highlight remains held by its restoration contract.
+  Wave 7, and colour highlight was added in v0.15.1 (offline-tested only).
 - Cross-host receipt correlation and signed/exportable audit envelopes remain
   separately scoped. Wave 5 receipts are local, redacted observability records,
   not replay logs or an undo mechanism.
@@ -1296,7 +1299,7 @@ properly:
 
 ## v1.0.0 — Consolidation {#v100-consolidation}
 
-With the feature surface at **514 tools** in v0.15.0 (the generated Tools-reference
+With the feature surface at **514 tools** in v0.15.1 (the generated Tools-reference
 total, and what the built server lists with default config), the road to 1.0 is
 a set of **measurable consolidation gates**, not a new feature wave. Configuration
 changes what a client sees: `TDMCP_RAW_PYTHON=off` lists 499,
@@ -1392,7 +1395,7 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   (create→wire→set→verify in one atomic pass) with **no typed REST equivalent**, or
   mapped only to the exec-gated `/method` route (no hardening value) — they
   correctly stay on exec, the intended escape hatch. The surface has grown since:
-  v0.13.2 has 189 `executePythonScript(` call sites across 167 files under
+  v0.15.1 has 186 `executePythonScript(` call sites across 167 files under
   `src/tools`, and that total has not been re-triaged. **What's left is
   new-endpoint authoring**, not a rewire.
 - 🧪 **#128 added 4 new first-class routes** — `POST /api/nodes/{path}/save`,
@@ -1428,8 +1431,18 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
     Artist-level tools such as `apply_recipe` and `create_audio_reactive` are not in
     it; adding them takes new endpoints, and a policy call on GLSL.
   - Every other tool may fail, but must name the policy when it refuses work.
-- ⬜ Remaining before this gate closes: validate the core set and the Perform-mode
-  preview guard on a live exec-off bridge.
+- 🧪 **Security and diagnostics fixes in v0.15.1**
+  ([#179](https://github.com/Pantani/tdmcp/pull/179),
+  [#180](https://github.com/Pantani/tdmcp/pull/180),
+  [#183](https://github.com/Pantani/tdmcp/pull/183),
+  [#184](https://github.com/Pantani/tdmcp/pull/184)). Access from another machine needs a
+  token, the bridge refuses to create, edit, delete or duplicate nodes in its own component
+  (`/api/layout` is not covered yet), script errors and GLSL logs are
+  reported, and cook metrics skip idle nodes. Covered by offline tests only.
+- ⬜ Remaining before this gate closes: on a live exec-off bridge, validate the core set and
+  the Perform-mode preview guard. On a live bridge, also validate the fixes above,
+  especially the GLSL Info DAT lookup, how long script errors persist, and the highlight
+  colour returning to the original.
 - ✅ Resilience patch — atomic writes, clean HTTP listen failure, event-stream
   close — landed in v0.8.1.
 
@@ -1464,6 +1477,9 @@ The `.mcpb` Claude Desktop bundle is built by
 one-click path.
 
 - ✅ `.mcpb` bundle produced on tag.
+- 🧪 **Signed build provenance for the `.mcpb`**
+  ([#182](https://github.com/Pantani/tdmcp/pull/182)) is in the release workflow and first
+  applies to v0.15.1.
 - ✅ **Submission prep done (#129).** The `.dxt`→`.mcpb` migration, enriched +
   validated manifest, bundled icon (`mcpb/icon.png`), and a field-by-field
   submission draft are complete. What remains for this gate is external

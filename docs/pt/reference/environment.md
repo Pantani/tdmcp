@@ -15,7 +15,7 @@ do cliente MCP continuam simples. Toda variável é opcional e tem um padrão se
 | `TDMCP_TD_HOST` | `127.0.0.1` | Host da ponte do TouchDesigner. |
 | `TDMCP_TD_PORT` | `9980` | Porta do Web Server DAT. |
 | `TDMCP_TRANSPORT` | `stdio` | Transporte MCP: `stdio` (padrão) ou `http` (Streamable HTTP). |
-| `TDMCP_HTTP_HOST` | `127.0.0.1` | Host de bind do transporte HTTP. Mantenha loopback em execuções locais; a imagem Docker usa `0.0.0.0` explicitamente para tornar a porta publicada acessível. |
+| `TDMCP_HTTP_HOST` | `127.0.0.1` | Host de bind do transporte HTTP. Mantenha loopback em execuções locais; a imagem Docker usa `0.0.0.0` explicitamente para tornar a porta publicada acessível. Um bind em todas as interfaces (`0.0.0.0` ou `::`) sem autenticação HTTP deixa qualquer máquina que alcance a porta usar todas as tools; desde a v0.15.1, o servidor registra um aviso de segurança ao iniciar nesse caso. |
 | `TDMCP_HTTP_PORT` | `3939` | Porta do transporte HTTP (quando `TDMCP_TRANSPORT=http`). |
 | `TDMCP_HTTP_AUTH_MODE` | `auto` | Autenticação HTTP: `auto`, `none`, `static`, `oauth` ou migração explícita `hybrid`. `auto` preserva compatibilidade escolhendo `static` somente quando `TDMCP_HTTP_AUTH_TOKEN` existe; nunca ativa OAuth implicitamente. Combinações inválidas falham no startup. Veja [OAuth, PKCE & consentimento TD](/pt/guide/oauth-pkce). |
 | `TDMCP_HTTP_AUTH_TOKEN` | _(unset)_ | Bearer pré-compartilhado legado para auth HTTP `static` ou `hybrid`. Não é token OAuth e é separado de `TDMCP_BRIDGE_TOKEN`. O modo `oauth` puro recusa esse valor em vez de fazer downgrade silencioso. |
@@ -101,6 +101,8 @@ rede. Veja [Segurança](/pt/reference/architecture#security).
 | `TDMCP_BRIDGE_ALLOW_LAN` | _(não definido)_ | Escopo de rede da ponte. Por padrão, a ponte recusa (HTTP `403`) requisições vindas de outras máquinas. Defina como `1`/`true`/`yes`/`on` no ambiente do TouchDesigner para permitir acesso pela rede local. `TDMCP_BRIDGE_TOKEN` passa a ser obrigatório: sem ele, outras máquinas continuam recusadas. |
 | `TDMCP_BRIDGE_TOKEN` | _(não definido)_ | Token bearer compartilhado; precisa bater com o valor do servidor para autorizar as requisições. |
 | `TDMCP_EDITOR_FOLLOW_ENABLED` | `1` | Defina como `0`/`false`/`off` para suprimir os jobs de follow do Network Editor sem mudar a exposição de tools. A supressão é tipada e não move a UI. |
+| `TDMCP_EDITOR_HIGHLIGHT_ENABLED` | `1` | Adicionada na v0.15.1. Defina como `0`/`false`/`off` para desligar o breve destaque de cor nos nodes tocados por um follow. |
+| `TDMCP_EDITOR_HIGHLIGHT_FRAMES` | `36` | Adicionada na v0.15.1. Quantos frames até o node voltar à própria cor, limitado a `1..600`. |
 | `TDMCP_TOX_PORTABLE_ENABLED` | consciente do build | Sem valor, o export portable só fica habilitado no build live-proven 2025.32820. Defina false para desligar; defina true somente após validar separadamente snapshot e restauração de DAT/external TOX no build atual. |
 
 ## Exemplo: config do cliente MCP

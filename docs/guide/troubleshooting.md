@@ -83,12 +83,32 @@ parameter names and may need a nudge. Just say what's wrong:
 - *"The particles aren't moving — check it for errors and fix them."*
 - *"Explain what this network does so I can see what's missing."*
 
+## An error stays listed after you fix it
+
+TouchDesigner keeps Python errors from callbacks and extensions until they are cleared.
+If the code is fixed, call `clearScriptErrors()` on that operator in the Textport, for
+example `op('/project1/my_comp').clearScriptErrors()`, then check again.
+
 ## It runs slowly
 
 > *"This is running slow — find the bottleneck and lower the resolution where it
 > won't hurt."*
 
-The AI can measure cook times and optimize the heaviest parts.
+The AI can measure cook times and optimize the heaviest parts. Since v0.15.1, nodes marked
+`stale` hadn't cooked in the 10 frames before the measurement, so they are left out of the
+total. A heavy node that cooks only now and then can still cause stutter, so measure while
+the slowdown is happening, more than once if it comes and goes.
+
+## Another machine gets a 403 from the bridge
+
+By default the bridge only accepts requests from its own computer. To allow another
+machine, set `TDMCP_BRIDGE_ALLOW_LAN=1` and `TDMCP_BRIDGE_TOKEN` in TouchDesigner's
+environment, set the same token on the tdmcp server, and restart both. Since v0.15.1,
+`TDMCP_BRIDGE_ALLOW_LAN` alone is no longer enough.
+
+Some TouchDesigner builds don't report the caller's address, and there the bridge can't
+block other machines this way. On a shared network, set a token or block port `9980` in the
+firewall. See [Security](/reference/architecture#security).
 
 ## "Video generation needs a provider"
 

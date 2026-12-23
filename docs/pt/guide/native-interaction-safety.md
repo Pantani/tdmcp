@@ -150,7 +150,7 @@ implementação protegida pelo gate de exec.
 | Undo/redo nativo automatizado de um item | **REJEITADO** | Undo/redo nativo funciona, mas o stack live expõe apenas labels repetíveis sem identidade estável. ABA com o mesmo label pode atingir uma ação interveniente do artista; uma route/tool genérica está permanentemente rejeitada. |
 | Operação estruturada em uma request | **PASS OFFLINE / ROUTE LIVE NÃO VERIFICADA** | A Wave 15 adiciona preview com token obrigatório, commit em uma callback e observação de receipt autorizada por capability fora do wrapper genérico. O adapter já passou undo/redo do journal e rollback live, mas a nova route pública não pôde ser exercitada porque o segundo TD descartável não abriu listener. Nenhuma tool MCP foi registrada. |
 | Undo de uma tool inteira entre requests REST | **FAIL / DESIGN REJEITADO** | O TD encerra um bloco de undo pendente quando cada callback do Web Server DAT retorna. Uma request posterior não consegue entrar nele com segurança; um undo removeu apenas a primeira mutação do probe. O bridge mantém um bloco nomeado por request REST mutante legado e nunca carrega um bloco entre requests. |
-| Highlight por cor | **HELD** | Framing/current/selection foram entregues. A restauração transitória de cor sob ações sobrepostas e edições do artista não tem contrato compare-and-swap aceito; a Wave 7 não altera cores de nodes. |
+| Destaque por cor | **PASS OFFLINE / LIVE NÃO VERIFICADO** | Ficou de fora da Wave 7 e entrou na v0.15.1. Um token por node restaura a cor original quando os destaques se sobrepõem, e uma cor que o artista mude durante o destaque é mantida. Os testes do bridge cobrem os dois casos; ainda não houve execução num TouchDesigner real. |
 
 `PASS` vale apenas para a evidência indicada na linha. Ele não promove
 TouchDesigner realmente headless, TouchPlayer, outros builds, comportamento de
@@ -192,7 +192,15 @@ viewport. `animate:true` usa seis passos ease-out limitados no frame seguinte;
 cada passo revalida a geração do pane e somente o sexto publica o readback final.
 Uma geração mais nova cancela passos antigos. Follow desabilitado, Perform Mode e
 sessões sem UI não movem o editor. O comportamento headless real segue
-**UNVERIFIED**, e o highlight por cor permanece **HELD**.
+**UNVERIFIED**.
+
+Desde a v0.15.1, um follow bem-sucedido também colore os nodes alvo por um instante:
+verde para create, âmbar para edit, azul para inspect, violeta para view, verde-azulado
+para layout e vermelho para delete. Eles voltam à própria cor após 36 frames por
+padrão (`TDMCP_EDITOR_HIGHLIGHT_FRAMES`, de 1 a 600), e o campo `highlight` do receipt
+informa o resultado. Para desligar, defina
+`TDMCP_EDITOR_HIGHLIGHT_ENABLED=0` no ambiente do TouchDesigner. Isso só foi testado
+offline.
 
 ### Inserção na seleção ativa
 

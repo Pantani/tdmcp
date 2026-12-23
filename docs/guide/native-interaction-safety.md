@@ -149,7 +149,7 @@ exec-gated implementation.
 | Automated one-item native undo/redo | **REJECTED** | Native undo/redo works, but the live stack exposes only repeatable string labels with no stable item identity. Same-label ABA can target an intervening artist action, so a generic route/tool is permanently rejected. |
 | One-request structured operation | **OFFLINE PASS / LIVE ROUTE UNVERIFIED** | Wave 15 adds token-required preview, one-callback commit and capability-authorized receipt observation outside the generic wrapper. The adapter previously passed live journal undo/redo and rollback, but the new public route could not be exercised because the disposable second TD process never opened a listener. No MCP tool is registered. |
 | Whole-tool undo across REST requests | **FAIL / REJECTED DESIGN** | TD terminates a dangling undo block when each Web Server DAT callback returns. A later request cannot safely join it; one undo removed only the first probe mutation. The bridge therefore keeps one named undo block per legacy mutating REST request and never carries a block across requests. |
-| Colour highlight | **HELD** | Framing/current/selection shipped. Transient colour restoration under overlapping actions and artist edits has no accepted compare-and-swap contract, so Wave 7 does not change node colours. |
+| Colour highlight | **OFFLINE PASS / LIVE UNVERIFIED** | Held in Wave 7 and added in v0.15.1. A per-node token restores the original colour when flashes overlap, and a colour the artist changes mid-flash is kept. Bridge tests cover both; no live TouchDesigner run yet. |
 
 `PASS` is scoped to the evidence named in the row. It does not promote actual
 headless TouchDesigner, TouchPlayer, other builds, external filesystem behavior,
@@ -191,7 +191,14 @@ selection and viewport. `animate:true` uses six bounded next-frame ease-out step
 every step revalidates the pane generation and only the sixth publishes final
 readback. A newer generation cancels stale scheduled steps. Disabled follow,
 Perform Mode and UI-unavailable sessions do not move the editor. Actual headless
-behavior remains **UNVERIFIED**, and colour highlight remains **HELD**.
+behavior remains **UNVERIFIED**.
+
+Since v0.15.1, a successful follow also tints the target nodes for a moment: green for
+create, amber for edit, blue for inspect, violet for view, teal for layout and red for
+delete. They return to their own colour after 36 frames by default
+(`TDMCP_EDITOR_HIGHLIGHT_FRAMES`, 1 to 600), and the receipt's `highlight` field reports
+the outcome. To turn it off, set `TDMCP_EDITOR_HIGHLIGHT_ENABLED=0` in
+TouchDesigner's environment. This has been tested offline only.
 
 ### Insert at the active selection
 
