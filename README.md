@@ -132,6 +132,9 @@ You should see `[tdmcp] bridge running on port 9980 (/project1/tdmcp_bridge)`.
 
 </details>
 
+If either one fails with `CERTIFICATE_VERIFY_FAILED` on macOS, see
+[this fix](https://pantani.github.io/tdmcp/guide/troubleshooting#certificate-verify-failed).
+
 Either way it's safe and reversible — it adds one tidy component; remove it later
 with `from mcp import install; install.uninstall()`. Other install methods (module
 path, terminal, Palette package) are in the

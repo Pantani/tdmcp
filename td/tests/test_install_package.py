@@ -6,6 +6,7 @@ Python/string/path behavior and a tiny fake operator graph for build_package().
 
 import io
 import os
+import ssl
 import sys
 import tempfile
 import types
@@ -340,7 +341,8 @@ class InstallPackageHelperTests(unittest.TestCase):
             )
             calls = []
 
-            def fake_urlopen(url, timeout=30):
+            def fake_urlopen(url, timeout=30, context=None):
+                self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
                 calls.append((url, timeout))
                 return _FakeResponse(archive.getvalue())
 
@@ -386,7 +388,7 @@ class InstallPackageHelperTests(unittest.TestCase):
         owner.par.add("Container", "tdmcp_bridge")
         calls = []
 
-        def fake_urlopen(url, timeout=30):
+        def fake_urlopen(url, timeout=30, context=None):
             calls.append((url, timeout))
             raise AssertionError("uninstall should not fetch modules")
 
@@ -724,6 +726,47 @@ class ExportPackageHardeningTests(unittest.TestCase):
                         package_name="tdmcp_bridge",
                     )
         build.assert_not_called()
+
+
+class PackageSslContextTests(unittest.TestCase):
+    """HTTPS must work when TD's OpenSSL has no CA path, without losing verification."""
+
+    def _context(self, ca_count, capath=None, certifi=None):
+        namespace = {}
+        exec(install.package_callbacks_source(), namespace)
+        ssl_context = namespace["_ssl_context"]
+        fake = mock.Mock()
+        fake.cert_store_stats.return_value = {"x509_ca": ca_count}
+        paths = types.SimpleNamespace(cafile=None, capath=capath)
+        with mock.patch("ssl.create_default_context", return_value=fake) as create, \
+            mock.patch("ssl.get_default_verify_paths", return_value=paths), \
+            mock.patch.dict(sys.modules, {"certifi": certifi}):
+            self.assertIs(ssl_context(), fake)
+        create.assert_called_once_with()
+        return fake
+
+    def test_loads_bundled_certifi_when_no_ca_is_found(self):
+        certifi = types.SimpleNamespace(where=lambda: "/td/certifi/cacert.pem")
+        fake = self._context(0, certifi=certifi)
+        fake.load_verify_locations.assert_called_once_with(cafile="/td/certifi/cacert.pem")
+
+    def test_keeps_the_system_store_when_it_has_cas(self):
+        self._context(3).load_verify_locations.assert_not_called()
+
+    def test_keeps_a_configured_ca_directory(self):
+        # CAs in a directory load on demand, so the store looks empty here.
+        self._context(0, capath="/etc/ssl/certs").load_verify_locations.assert_not_called()
+
+    def test_missing_certifi_keeps_the_verified_context(self):
+        self._context(0, certifi=None).load_verify_locations.assert_not_called()
+
+    def test_context_verifies_certificates_and_host_names(self):
+        namespace = {}
+        exec(install.package_callbacks_source(), namespace)
+        ssl_context = namespace["_ssl_context"]
+        context = ssl_context()
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
 
 
 if __name__ == "__main__":
