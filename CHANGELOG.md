@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The roadmap reflects the v0.15.1 release.** It is listed as released, with the npm
+  publish still pending, and the signed `.mcpb` build provenance is marked as shipped.
+
 ## [0.15.1] - 2026-12-23
 
 Bridge security hardening, and diagnostics that report script errors, GLSL logs and cook
