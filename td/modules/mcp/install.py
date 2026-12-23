@@ -951,7 +951,7 @@ def run(
         "[tdmcp] SECURITY: the Web Server DAT listens on ALL network interfaces and, by "
         "default, refuses arbitrary Python endpoints (/api/exec and node-method) unless "
         "TDMCP_BRIDGE_ALLOW_EXEC=1 is set; a token authenticates but does not authorize exec. On a shared/untrusted "
-        "network, keep exec disabled, set TDMCP_BRIDGE_TOKEN for authenticated use, "
+        "network, keep exec disabled, set TDMCP_BRIDGE_TOKEN (required for access from other machines), "
         "and/or firewall port %d to localhost." % port
     )
     return comp

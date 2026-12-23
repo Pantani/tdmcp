@@ -145,8 +145,9 @@ the machine TD runs on:
   is rejected immediately (HTTP `403`), **before** routing, authentication, or any
   tool runs, so reaching the port from another machine is not enough to drive it.
   To expose the bridge to a LAN, set `TDMCP_BRIDGE_ALLOW_LAN=1` in TouchDesigner's
-  environment (also accepts `true`/`yes`/`on`) — and pair it with
-  `TDMCP_BRIDGE_TOKEN`. Even then, only run it on a trusted network and/or firewall
+  environment (also accepts `true`/`yes`/`on`) **and** set `TDMCP_BRIDGE_TOKEN`:
+  without a token, off-host peers are still refused. The bridge speaks plain HTTP, so
+  the token crosses the network unencrypted. Even then, only run it on a trusted network and/or firewall
   the port. (Some TouchDesigner builds don't surface the peer address to the
   callback; where that's the case the `Origin`/`Host` guards below are the
   defense.)

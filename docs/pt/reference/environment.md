@@ -98,6 +98,7 @@ rede. Veja [Segurança](/pt/reference/architecture#security).
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
 | `TDMCP_BRIDGE_ALLOW_EXEC` | _(não definido)_ | Opt-in opcional do lado da ponte. Defina como `1`/`true`/`on` no ambiente do TouchDesigner para permitir os endpoints de código arbitrário (`/api/exec`, `method` de nó). O token da ponte sozinho não os habilita. Deixe sem definir para o padrão mais seguro; os endpoints estruturados continuam funcionando. |
+| `TDMCP_BRIDGE_ALLOW_LAN` | _(não definido)_ | Escopo de rede da ponte. Por padrão, a ponte recusa (HTTP `403`) requisições vindas de outras máquinas. Defina como `1`/`true`/`yes`/`on` no ambiente do TouchDesigner para permitir acesso pela rede local. `TDMCP_BRIDGE_TOKEN` passa a ser obrigatório: sem ele, outras máquinas continuam recusadas. |
 | `TDMCP_BRIDGE_TOKEN` | _(não definido)_ | Token bearer compartilhado; precisa bater com o valor do servidor para autorizar as requisições. |
 | `TDMCP_EDITOR_FOLLOW_ENABLED` | `1` | Defina como `0`/`false`/`off` para suprimir os jobs de follow do Network Editor sem mudar a exposição de tools. A supressão é tipada e não move a UI. |
 | `TDMCP_TOX_PORTABLE_ENABLED` | consciente do build | Sem valor, o export portable só fica habilitado no build live-proven 2025.32820. Defina false para desligar; defina true somente após validar separadamente snapshot e restauração de DAT/external TOX no build atual. |

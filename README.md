@@ -188,7 +188,8 @@ Full guide: [docs/CREATIVE_RAG.md](docs/CREATIVE_RAG.md).
 The bridge runs inside your TouchDesigner process and listens on port `9980` on all
 interfaces, so run it only on a trusted network.
 
-- **Other machines:** refused unless you set `TDMCP_BRIDGE_ALLOW_LAN=1` in TouchDesigner.
+- **Other machines:** refused unless you set both `TDMCP_BRIDGE_ALLOW_LAN=1` and
+  `TDMCP_BRIDGE_TOKEN` in TouchDesigner.
   Some TouchDesigner builds don't report the caller's address, and there this check
   doesn't apply.
 - **Arbitrary Python:** those endpoints stay closed unless you set

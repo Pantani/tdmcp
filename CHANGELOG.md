@@ -28,6 +28,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **LAN access to the bridge now requires a token.** `TDMCP_BRIDGE_ALLOW_LAN=1` without
+  `TDMCP_BRIDGE_TOKEN` used to leave the `Host` header as the only guard, which another
+  machine can forge. Those requests now get a 403 that names the missing variable. If you
+  use the bridge from another machine, set the same token in TouchDesigner's and the
+  server's environment. Local use is unchanged.
 - **The one-click `.mcpb` bundle carries verifiable build provenance.** The release
   workflow now emits a signed SLSA build-provenance attestation for `tdmcp.mcpb` via
   `actions/attest-build-provenance`, giving the Claude Desktop one-click-install artifact
