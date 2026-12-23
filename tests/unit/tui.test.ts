@@ -128,6 +128,17 @@ describe("renderFrame", () => {
     expect(out).not.toContain("EVENTS");
   });
 
+  it("marks nodes that stopped cooking as stale", () => {
+    const nodes = [
+      { path: "/project1/live", cook_time_ms: 3 },
+      { path: "/project1/idle", cook_time_ms: 9, stale: true },
+    ];
+    const model: DashboardModel = { ...baseModel, perf: { ...baseModel.perf, nodes } };
+    const out = renderFrame(model, { color: false, width: 100 });
+    expect(out).toContain("/project1/idle (stale)");
+    expect(out).not.toContain("/project1/live (stale)");
+  });
+
   it("no_color → no ANSI sequences", () => {
     const out = renderFrame(baseModel, { color: false, width: 100 });
     expect(out).not.toContain("\x1b[");

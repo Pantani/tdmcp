@@ -111,6 +111,40 @@ describe("profileCookCostImpl", () => {
     expect(data.warnings.join(" ")).toContain("No node cooked");
   });
 
+  it("does not count a stale node whose cook counter disappears", async () => {
+    const ctx = fakeCtx([
+      { nodes: [{ path: "/a", cook_time_ms: 10, cook_count: 3 }] },
+      { nodes: [{ path: "/a", cook_time_ms: 90, stale: true }] },
+    ]);
+    const promise = profileCookCostImpl(ctx, {
+      scopePath: "/",
+      samples: 2,
+      intervalMs: 100,
+      topN: 15,
+      targetFps: 60,
+    });
+    await vi.runAllTimersAsync();
+    const data = dataOf(await promise);
+
+    expect(data.hotspots).toHaveLength(1);
+    expect(data.hotspots[0]).toMatchObject({ path: "/a", sampleCount: 1, maxCookMs: 10 });
+  });
+
+  it("warns when every cook time is 0", async () => {
+    const ctx = fakeCtx([{ nodes: [{ path: "/a", cook_time_ms: 0 }] }]);
+    const promise = profileCookCostImpl(ctx, {
+      scopePath: "/",
+      samples: 2,
+      intervalMs: 100,
+      topN: 15,
+      targetFps: 60,
+    });
+    await vi.runAllTimersAsync();
+    const data = dataOf(await promise);
+
+    expect(data.warnings).toEqual([expect.stringContaining("All cook times are 0")]);
+  });
+
   it("rolling-window aggregation: mean, p95, max, ranking", async () => {
     // A: [10, 10, 10, 10, 100] → mean=28, p95=100, max=100
     // B: [5, 5, 5, 5, 5] → mean=5, p95=5
