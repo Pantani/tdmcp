@@ -324,6 +324,30 @@ class AnnotationLayoutServiceTests(unittest.TestCase):
             [],
         )
 
+    def test_recursive_layout_does_not_descend_into_annotations(self):
+        root, _source, _target, _docked, annotation = self._network()
+        # A live annotateCOMP is itself a COMP, with more nested COMPs than the cap.
+        annotation.isCOMP = True
+        annotation.children = [
+            _Node("%s/part%d" % (annotation.path, index), 100 + index, is_comp=True)
+            for index in range(service.MAX_NETWORKS + 1)
+        ]
+        subnet = _Node("/project1/layout/subnet", 20, op_type="baseCOMP", is_comp=True)
+        root.children.append(subnet)
+        self._install(subnet, *annotation.children)
+
+        context = service.get_layout_context(root.path, True)
+
+        self.assertEqual(
+            [item["path"] for item in context["networks"]], [root.path, subnet.path]
+        )
+        # The annotation itself is still laid out in its own network.
+        self.assertEqual(
+            [item["path"] for item in context["networks"][0]["annotations"]],
+            [annotation.path],
+        )
+        self.assertEqual(context["skipped_networks"], [])
+
     def test_apply_success_moves_nodes_and_resizes_annotation_with_exact_readback(self):
         root, source, _target, _docked, annotation = self._network()
         context = service.get_layout_context(root.path)

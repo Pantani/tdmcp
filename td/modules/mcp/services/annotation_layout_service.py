@@ -104,11 +104,17 @@ def _children(parent):
     )
 
 
-def _comp_children(parent):
+def _is_annotation(node):
+    return _op_type(node).lower() == "annotatecomp"
+
+
+def _nested_networks(parent):
+    """Child COMPs to descend into. An annotation is a COMP too, but the many COMPs
+    inside it are TouchDesigner's own and would exhaust the network cap."""
     return [
         child
         for child in _children(parent)
-        if bool(getattr(child, "isCOMP", False))
+        if bool(getattr(child, "isCOMP", False)) and not _is_annotation(child)
     ]
 
 
@@ -120,7 +126,7 @@ def _network_parents(root, recursive, protected_path=None):
         return parents, skipped
     cursor = 0
     while cursor < len(parents):
-        children = _comp_children(parents[cursor])
+        children = _nested_networks(parents[cursor])
         allowed = [child for child in children if str(child.path) != protected_path]
         if len(allowed) < len(children):
             skipped.append(protected_path)
@@ -195,9 +201,7 @@ def _edge_entries(hosts):
 def _network_context(parent):
     children = _children(parent)
     child_paths = {str(child.path) for child in children}
-    annotations = [
-        child for child in children if _op_type(child).lower() == "annotatecomp"
-    ]
+    annotations = [child for child in children if _is_annotation(child)]
     provisional_hosts = [child for child in children if child not in annotations]
     docked, docked_paths = _docked_entries(provisional_hosts, child_paths)
     hosts = [

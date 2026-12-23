@@ -1440,8 +1440,9 @@ structured logs (see `src/td-client/touchDesignerClient.ts`). What's left:
   reported, and cook metrics skip idle nodes. Covered by offline tests only.
 - 🧪 **Self-guard covers the layout routes** (unreleased). `/api/layout` no longer moves
   nodes inside the bridge COMP, and a recursive annotation-aware `arrange_network` on a
-  network that contains the bridge arranges the rest instead of failing with `403`.
-  Covered by offline tests only.
+  network that contains the bridge arranges the rest instead of failing with `403`. It
+  also no longer fails when the network has annotations. Validated in a live TouchDesigner
+  (build 2025.33230).
 - ⬜ Remaining before this gate closes: on a live exec-off bridge, validate the core set and
   the Perform-mode preview guard. On a live bridge, also validate the fixes above,
   especially the GLSL Info DAT lookup, how long script errors persist, and the highlight
