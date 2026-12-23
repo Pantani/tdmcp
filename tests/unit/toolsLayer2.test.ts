@@ -35,6 +35,13 @@ function textOf(result: CallToolResult): string {
     .join("\n");
 }
 
+/** The report a jsonResult embeds in its text as a fenced JSON block. */
+function jsonOf(result: CallToolResult): Record<string, unknown> {
+  const json = /```json\n([\s\S]*?)\n```/.exec(textOf(result))?.[1];
+  if (json === undefined) throw new Error("result has no JSON block");
+  return JSON.parse(json) as Record<string, unknown>;
+}
+
 describe("layer 2 tool handlers", () => {
   it("create_node_chain creates nodes and connects them sequentially", async () => {
     const result = await createNodeChainImpl(makeCtx(), {
@@ -305,6 +312,117 @@ describe("layer 2 tool handlers", () => {
     expect(execScript).toContain("_n.nodeX = _xy[0]");
     expect(execScript).toContain('"/project1/a":[0,0]');
     expect(execScript).toContain('"/project1/b":[200,0]');
+  });
+
+  it("arrange_network reports bridge internals the layout route left out", async () => {
+    server.use(
+      http.get(`${TD_BASE}/api/network/:seg/topology`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            nodes: [
+              { path: "/project1/a", type: "noiseTOP", name: "a" },
+              { path: "/project1/tdmcp_bridge", type: "baseCOMP", name: "tdmcp_bridge" },
+              { path: "/project1/tdmcp_bridge/webserver", type: "webserverDAT", name: "webserver" },
+            ],
+            connections: [],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/layout`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            moved: ["/project1/a", "/project1/tdmcp_bridge"],
+            missing: [],
+            skipped: ["/project1/tdmcp_bridge/webserver"],
+          },
+        }),
+      ),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), { path: "/project1", recursive: true });
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toContain("Arranged 2 node(s)");
+    expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
+    const report = jsonOf(result);
+    expect(report.skipped).toEqual(["/project1/tdmcp_bridge/webserver"]);
+    expect(report).not.toHaveProperty("skipped_networks");
+  });
+
+  it("arrange_network annotation_aware reports the bridge network it left out", async () => {
+    let applyBody: { networks: Array<{ path: string }> } | undefined;
+    const fingerprint = "a".repeat(64);
+    server.use(
+      http.post(`${TD_BASE}/api/editor/annotation-layout/context`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            root_path: "/project1",
+            recursive: true,
+            fingerprint,
+            networks: [
+              {
+                path: "/project1",
+                nodes: [{ path: "/project1/tdmcp_bridge", x: 0, y: 0, w: 100, h: 60 }],
+                annotations: [],
+                docked: [],
+                edges: [],
+              },
+            ],
+            skipped_networks: ["/project1/tdmcp_bridge"],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/editor/annotation-layout/apply`, async ({ request }) => {
+        applyBody = (await request.json()) as typeof applyBody;
+        return HttpResponse.json({
+          ok: true,
+          data: { applied: true, rolled_back: false, moved: 1, resized_annotations: 0 },
+        });
+      }),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), {
+      path: "/project1",
+      recursive: true,
+      annotation_aware: true,
+    });
+    expect(result.isError).not.toBe(true);
+    expect(applyBody?.networks.map((network) => network.path)).toEqual(["/project1"]);
+    expect(textOf(result)).toContain("Left out the inside of the tdmcp bridge's own component");
+    const report = jsonOf(result);
+    expect(report.skipped_networks).toEqual(["/project1/tdmcp_bridge"]);
+    expect(report).not.toHaveProperty("skipped");
+  });
+
+  it("arrange_network annotation_aware applies nothing to an empty network", async () => {
+    let applyCalls = 0;
+    server.use(
+      http.post(`${TD_BASE}/api/editor/annotation-layout/context`, () =>
+        HttpResponse.json({
+          ok: true,
+          data: {
+            root_path: "/project1/empty",
+            recursive: false,
+            fingerprint: "a".repeat(64),
+            networks: [
+              { path: "/project1/empty", nodes: [], annotations: [], docked: [], edges: [] },
+            ],
+          },
+        }),
+      ),
+      http.post(`${TD_BASE}/api/editor/annotation-layout/apply`, () => {
+        applyCalls += 1;
+        return HttpResponse.json({ ok: false, error: { code: "unexpected", message: "no" } });
+      }),
+    );
+    const result = await arrangeNetworkImpl(makeCtx(), {
+      path: "/project1/empty",
+      annotation_aware: true,
+    });
+    expect(result.isError).not.toBe(true);
+    expect(textOf(result)).toContain("No nodes or annotations to arrange under /project1/empty.");
+    expect(textOf(result)).not.toContain("Left out");
+    expect(applyCalls).toBe(0);
   });
 
   it("arrange_network applies annotation-aware plans without raw exec", async () => {

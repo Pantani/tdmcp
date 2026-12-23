@@ -1058,12 +1058,6 @@ def _route_post_root_controls(rest, body):
         return connect_service.disconnect(
             body["to_path"], body.get("from_path"), body.get("to_input")
         )
-    if rest == ["layout"]:
-        # Node placement (nodeX/nodeY) — survives ALLOW_EXEC=0.
-        _require(body, "positions")
-        return layout_service.apply_layout(
-            body["positions"], _as_bool(body.get("include_docked", True), "include_docked")
-        )
     if rest == ["transport"]:
         # First-class timeline transport — survives ALLOW_EXEC=0, mirrors
         # control_timeline_transport's verb set. Validation errors raise ValueError
@@ -1168,6 +1162,9 @@ def _route_root(method, rest, query, body, webserver=None):
     watched = _route_watch(method, rest, body, webserver)
     if watched is not None:
         return watched
+    arranged = _route_layout(method, rest, body, webserver)
+    if arranged is not None:
+        return arranged
     if method == "GET":
         return _route_get_root(rest, query, webserver)
     if method == "POST":
@@ -1469,15 +1466,33 @@ def _route_preview_job(method, rest):
     return None
 
 
-def _route_annotation_layout(method, rest, body):
-    if method == "POST" and rest == ["editor", "annotation-layout", "context"]:
+def _route_layout(method, rest, body, webserver):
+    """Node placement routes: no exec gate, but they need the bridge's own path.
+
+    Layout requests legitimately span the artist's network AND the bridge COMP in it,
+    so the services leave out the bridge's internals instead of `_self_guard`
+    refusing the whole request.
+    """
+    if method != "POST":
+        return None
+    if rest == ["layout"]:
+        _require(body, "positions")
+        return layout_service.apply_layout(
+            body["positions"],
+            _as_bool(body.get("include_docked", True), "include_docked"),
+            protected_path=_bridge_container_path(webserver),
+        )
+    if rest == ["editor", "annotation-layout", "context"]:
         _require(body, "root_path")
         return annotation_layout_service.get_layout_context(
             body["root_path"],
             recursive=_as_bool(body.get("recursive", False), "recursive"),
+            protected_path=_bridge_container_path(webserver),
         )
-    if method == "POST" and rest == ["editor", "annotation-layout", "apply"]:
-        return annotation_layout_service.apply_layout(body)
+    if rest == ["editor", "annotation-layout", "apply"]:
+        return annotation_layout_service.apply_layout(
+            body, protected_path=_bridge_container_path(webserver)
+        )
     return None
 
 
@@ -1555,7 +1570,6 @@ def _route_editor_workspaces(method, rest, body):
 
 def _route_editor(method, rest, body):
     for router in (
-        _route_annotation_layout,
         _route_editor_insert,
         _route_editor_focus,
         _route_editor_reposition,
@@ -2252,7 +2266,8 @@ def _self_guard(method, path, body, webserver):
     The agent must never rewrite, retype or delete the server it is running on
     (e.g. DELETE /api/nodes/project1/tdmcp_bridge/webserver). Reads are never
     blocked, and a mutation of the artist's own network is unaffected. A no-op
-    when the bridge container can't be resolved.
+    when the bridge container can't be resolved. Layout routes are also filtered by
+    their services, because node paths there are keys of ``positions`` (`_route_layout`).
     """
     if method not in _SELF_GUARD_METHODS:
         return

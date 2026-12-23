@@ -22,6 +22,7 @@ sys.modules.setdefault("td", _td_stub)
 _TD = sys.modules["td"]
 
 from mcp.controllers import api_controller as ac  # noqa: E402
+from mcp.services import layout_service  # noqa: E402
 
 
 class ParMode(enum.Enum):
@@ -180,7 +181,7 @@ class LayoutTests(_RouteCase):
         docked.nodeX = 10
         self.blur.docked = [docked]
         report = self.layout({"/sys/blur1": [200, -140], "/gone": [0, 0]})
-        self.assertEqual(report, {"moved": ["/sys/blur1"], "missing": ["/gone"]})
+        self.assertEqual(report, {"moved": ["/sys/blur1"], "missing": ["/gone"], "skipped": []})
         self.assertEqual((self.blur.nodeX, self.blur.nodeY), (200, -140))
         self.assertEqual((docked.nodeX, docked.nodeY), (210, -140))
         self.layout({"/sys/blur1": [0, 0]}, include_docked=False)
@@ -196,6 +197,18 @@ class LayoutTests(_RouteCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.layout({"/sys/blur1": [5, 5], "/sys/level1": bad})
         self.assertEqual(self.blur.nodeX, 0)
+
+    def test_protects_only_the_inside_of_the_given_comp(self):
+        with self.assertRaises(layout_service.ProtectedLayoutError):
+            layout_service.apply_layout({"/sys/blur1": [5, 5]}, protected_path="/sys")
+        self.assertEqual(self.blur.nodeX, 0)
+        report = layout_service.apply_layout(
+            {"/sys": [5, 5], "/sys/blur1": [5, 5]}, protected_path="/sys"
+        )
+        self.assertEqual(
+            report, {"moved": ["/sys"], "missing": [], "skipped": ["/sys/blur1"]}
+        )
+        self.assertEqual((self.comp.nodeX, self.blur.nodeX), (5, 0))
 
 
 if __name__ == "__main__":

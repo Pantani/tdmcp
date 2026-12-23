@@ -167,8 +167,9 @@ the machine TD runs on:
   Structured endpoints keep working.
 - **The bridge refuses changes to its own component** (since v0.15.1). Requests that create,
   edit, delete or duplicate nodes inside the bridge COMP return HTTP `403`. Reads and the
-  rest of the project are unaffected. `POST /api/layout` isn't covered and can still move
-  nodes there. With exec enabled a script can still change it,
+  rest of the project are unaffected. In the next release, layout requests can't move nodes
+  there either: they arrange the rest and list what they left out. The bridge COMP itself
+  can still be moved. In v0.15.1, `POST /api/layout` isn't covered. With exec enabled a script can still change it,
   so this doesn't replace keeping `TDMCP_BRIDGE_ALLOW_EXEC` off.
 - By default the MCP server's HTTP transport binds to loopback (`127.0.0.1`) with
   DNS-rebinding protection. `TDMCP_HTTP_HOST=0.0.0.0` or `::` turns that protection off,

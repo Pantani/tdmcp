@@ -181,15 +181,21 @@ export function placeInGridScript(parentPath: string, nodePath: string): string 
   ].join("\n");
 }
 
-/** Moves nodes to explicit positions, carrying their docked DATs along. */
+/**
+ * Moves nodes to explicit positions, carrying their docked DATs along. Returns the paths
+ * the bridge left alone because they are inside its own component.
+ */
 export async function applyPositions(
   client: TouchDesignerClient,
   positions: Positions,
   includeDocked = true,
-): Promise<void> {
-  await tryEndpoint<unknown>(
-    () => client.applyLayout(positions, includeDocked),
-    () => client.executePythonScript(layoutScript(positions, includeDocked), false),
+): Promise<string[]> {
+  return tryEndpoint(
+    async () => (await client.applyLayout(positions, includeDocked)).skipped,
+    async () => {
+      await client.executePythonScript(layoutScript(positions, includeDocked), false);
+      return [];
+    },
   );
 }
 

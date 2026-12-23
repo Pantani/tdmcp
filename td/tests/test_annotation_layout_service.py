@@ -299,6 +299,55 @@ class AnnotationLayoutServiceTests(unittest.TestCase):
         self.assertIn(target, root.children)
         self.assertIn(annotation, root.children)
 
+    def test_protected_network_is_left_out_before_the_network_cap(self):
+        root, *_unused = self._network()
+        inner = _Node("/project1/layout/bridge/inner", 31, is_comp=True)
+        bridge = _Node(
+            "/project1/layout/bridge", 30, is_comp=True, children=[inner]
+        )
+        root.children.append(bridge)
+        self._install(bridge, inner)
+
+        with mock.patch.object(service, "MAX_NETWORKS", 1):
+            context = service.get_layout_context(root.path, True, bridge.path)
+
+        self.assertEqual([item["path"] for item in context["networks"]], [root.path])
+        self.assertEqual(context["skipped_networks"], [bridge.path])
+        # The COMP itself is still an ordinary node of the parent network.
+        self.assertIn(
+            bridge.path, [item["path"] for item in context["networks"][0]["nodes"]]
+        )
+        self.assertEqual(
+            service.get_layout_context(root.path, False, bridge.path)[
+                "skipped_networks"
+            ],
+            [],
+        )
+
+    def test_recursive_layout_does_not_descend_into_annotations(self):
+        root, _source, _target, _docked, annotation = self._network()
+        # A live annotateCOMP is itself a COMP, with more nested COMPs than the cap.
+        annotation.isCOMP = True
+        annotation.children = [
+            _Node("%s/part%d" % (annotation.path, index), 100 + index, is_comp=True)
+            for index in range(service.MAX_NETWORKS + 1)
+        ]
+        subnet = _Node("/project1/layout/subnet", 20, op_type="baseCOMP", is_comp=True)
+        root.children.append(subnet)
+        self._install(subnet, *annotation.children)
+
+        context = service.get_layout_context(root.path, True)
+
+        self.assertEqual(
+            [item["path"] for item in context["networks"]], [root.path, subnet.path]
+        )
+        # The annotation itself is still laid out in its own network.
+        self.assertEqual(
+            [item["path"] for item in context["networks"][0]["annotations"]],
+            [annotation.path],
+        )
+        self.assertEqual(context["skipped_networks"], [])
+
     def test_apply_success_moves_nodes_and_resizes_annotation_with_exact_readback(self):
         root, source, _target, _docked, annotation = self._network()
         context = service.get_layout_context(root.path)

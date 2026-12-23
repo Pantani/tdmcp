@@ -13,6 +13,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`arrange_network` works on a network that contains the bridge.** With `recursive` and
+  `annotation_aware`, the whole request was refused with 403. It now arranges everything
+  except the inside of the bridge's own component, and says so. Reinstall the bridge to
+  get this fix.
+- **Recursive annotation-aware `arrange_network` works when the network has annotations.**
+  It treated the COMPs inside each annotation as networks to arrange, so a single
+  annotation failed with "recursive layout exceeds network cap". It no longer goes inside
+  annotations. Reinstall the bridge to get this fix.
 - **Bridge install no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected macOS
   builds.** Some TouchDesigner builds, such as 2025.33230, look for HTTPS certificates in a
   folder that doesn't exist. The `.tox` package's **Install** and `td/bootstrap.py` now fall
@@ -20,6 +28,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   attached to v0.15.1 was replaced on 2026-12-23 with one that has this fix, so download it
   again if yours fails. The one-line Textport install fetches `bootstrap.py` first, so it still
   needs the one-time setting described in Troubleshooting.
+
+### Security
+
+- **Layout requests can no longer move nodes inside the bridge's own component.**
+  `POST /api/layout` wasn't covered by the self-guard. It now leaves those nodes alone and
+  lists them in `skipped`, or returns 403 when the request names nothing else. The bridge
+  COMP itself can still be moved within your network.
 
 ## [0.15.1] - 2026-12-23
 

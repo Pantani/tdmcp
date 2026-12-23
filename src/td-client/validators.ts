@@ -975,6 +975,8 @@ export const AnnotationLayoutContextSchema = z.object({
       }),
     )
     .max(16),
+  // Networks left out because they are the bridge's own; older bridges omit the field.
+  skipped_networks: z.array(z.string()).default([]),
 });
 export type TdAnnotationLayoutContext = z.infer<typeof AnnotationLayoutContextSchema>;
 
@@ -1580,6 +1582,8 @@ export type TdSaveNode = z.infer<typeof SaveNodeSchema>;
 export const LayoutResultSchema = z.object({
   moved: z.array(z.string()),
   missing: z.array(z.string()),
+  // Nodes inside the bridge's own COMP, never moved; older bridges omit the field.
+  skipped: z.array(z.string()).default([]),
 });
 
 // --- Control panel (POST /api/nodes/<path>/control_panel) — survives ALLOW_EXEC=0 ---

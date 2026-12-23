@@ -109,7 +109,7 @@ All responses use the envelope `{ "ok": true, "data": … }` or
 | PATCH | `/api/nodes/{path}/metadata` | atomic rename/move/position/color/comment/writable-flag edit with readback and rollback |
 | PATCH | `/api/nodes/{path}/annotation` | edit an Annotate COMP's title/body/RGBA/bounds with per-field readback, redacted text receipts and full snapshot rollback |
 | POST | `/api/nodes/{path}/control_panel` | add live controls to a COMP and bind them `{page?,controls:[{name,type?,min?,max?,default?,bind_to?}]}`; returns `created`, `bound` and `warnings` |
-| POST | `/api/layout` | position nodes `{positions:{"<path>":[x,y]\|"auto"},include_docked?}`; returns `moved` and `missing` |
+| POST | `/api/layout` | position nodes `{positions:{"<path>":[x,y]\|"auto"},include_docked?}`; returns `moved`, `missing` and `skipped` (nodes inside the bridge's own COMP, never moved) |
 | GET | `/api/nodes/{path}/params/{param}/menu` | bounded menu names, labels and current value for read-only failure recovery |
 | POST | `/api/nodes/{path}/params/{param}/pulse` | validate Pulse style and invoke `.pulse()` |
 | GET | `/api/nodes/{path}/custom_params` | bounded custom-page/parameter definitions |
@@ -121,7 +121,7 @@ All responses use the envelope `{ "ok": true, "data": … }` or
 | GET | `/api/editor/focus/{operation_id}` | poll a follow receipt; the client uses a bounded 750 ms window |
 | POST | `/api/editor/focus/{operation_id}/cancel` | cancel/supersede pending follow without touching project topology |
 | POST | `/api/editor/insert` | context-CAS insertion of one allowlisted same-family operator, with deterministic placement and rollback |
-| POST | `/api/editor/annotation-layout/context` | read a bounded annotation/node/docked/edge geometry snapshot and fingerprint |
+| POST | `/api/editor/annotation-layout/context` | read a bounded annotation/node/docked/edge geometry snapshot and fingerprint; a recursive read lists the bridge's own COMP in `skipped_networks` instead of descending into it |
 | POST | `/api/editor/annotation-layout/apply` | compare-and-swap one bounded annotation-aware layout plan with exact readback and rollback |
 | POST | `/api/editor/reposition/context` | read a bounded scalar exact-placement context and fingerprint; excluded from graph undo |
 | POST | `/api/editor/reposition` | atomically place exact operator coordinates with idempotency, readback and full rollback evidence |
@@ -245,7 +245,10 @@ These fields were added in v0.15.1. Reinstall the bridge and update the server t
   parameter, and an invalid fixed-menu value includes its `valid_values`. An unknown
   parameter name is rejected before anything is applied, with only `error.message`.
 - **Bridge component.** A create, update, delete or method request that targets the
-  bridge's own COMP returns `403`. `/api/layout` isn't covered.
+  bridge's own COMP returns `403`. The layout routes never move nodes inside it: a request
+  that also covers other nodes arranges those and reports what it left out, and one aimed
+  only at the inside returns `403`. `/api/layout` can still move the COMP itself. v0.15.1
+  doesn't cover `/api/layout`.
 
 ### Native interaction delivery
 
