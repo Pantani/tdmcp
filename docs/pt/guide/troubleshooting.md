@@ -79,7 +79,7 @@ exemplo `op('/project1/meu_comp').clearScriptErrors()`, e confira de novo.
 
 > *"Isto está lento — ache o gargalo e baixe a resolução onde não fizer falta."*
 
-A IA consegue medir os tempos de cook e otimizar as partes mais pesadas. Depois da v0.15.0,
+A IA consegue medir os tempos de cook e otimizar as partes mais pesadas. Desde a v0.15.1,
 nodes marcados como `stale` não estão cozinhando agora, então não são o gargalo. Meça com o
 visual lento rodando.
 
@@ -87,7 +87,7 @@ visual lento rodando.
 
 Por padrão, a ponte só aceita requisições do próprio computador. Para liberar outra
 máquina, defina `TDMCP_BRIDGE_ALLOW_LAN=1` e `TDMCP_BRIDGE_TOKEN` no ambiente do
-TouchDesigner, use o mesmo token no servidor tdmcp e reinicie os dois. Depois da v0.15.0,
+TouchDesigner, use o mesmo token no servidor tdmcp e reinicie os dois. Desde a v0.15.1,
 `TDMCP_BRIDGE_ALLOW_LAN` sozinho não basta mais. Veja
 [Segurança](/pt/reference/architecture#security).
 

@@ -152,7 +152,7 @@ uma porta aberta para a máquina onde o TD roda:
   exceto quando `TDMCP_BRIDGE_ALLOW_EXEC=1` for definido explicitamente no
   ambiente do TouchDesigner; `TDMCP_BRIDGE_TOKEN` autentica, mas não autoriza
   exec sozinho. Os endpoints estruturados continuam funcionando.
-- **A ponte não deixa alterar o próprio componente** (depois da v0.15.0). Criar, editar,
+- **A ponte não deixa alterar o próprio componente** (desde a v0.15.1). Criar, editar,
   apagar ou duplicar algo dentro do COMP da ponte responde HTTP `403`. Leituras e o resto
   do projeto não mudam. Com exec ligado, um script ainda pode alterá-la, então isso não
   substitui manter `TDMCP_BRIDGE_ALLOW_EXEC` desligado.

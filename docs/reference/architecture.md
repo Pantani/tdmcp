@@ -165,7 +165,7 @@ the machine TD runs on:
   `TDMCP_BRIDGE_ALLOW_EXEC=1` is explicitly set in TouchDesigner's environment;
   `TDMCP_BRIDGE_TOKEN` authenticates requests but does not enable exec by itself.
   Structured endpoints keep working.
-- **The bridge refuses changes to its own component** (after v0.15.0). Creating, editing,
+- **The bridge refuses changes to its own component** (since v0.15.1). Creating, editing,
   deleting or duplicating anything inside the bridge COMP returns HTTP `403`. Reads and
   the rest of the project are unaffected. With exec enabled a script can still change it,
   so this doesn't replace keeping `TDMCP_BRIDGE_ALLOW_EXEC` off.

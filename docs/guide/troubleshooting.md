@@ -94,7 +94,7 @@ example `op('/project1/my_comp').clearScriptErrors()`, then check again.
 > *"This is running slow — find the bottleneck and lower the resolution where it
 > won't hurt."*
 
-The AI can measure cook times and optimize the heaviest parts. After v0.15.0, nodes marked
+The AI can measure cook times and optimize the heaviest parts. Since v0.15.1, nodes marked
 `stale` aren't cooking now, so they aren't the bottleneck. Measure while the slow visual is
 running.
 
@@ -102,7 +102,7 @@ running.
 
 By default the bridge only accepts requests from its own computer. To allow another
 machine, set `TDMCP_BRIDGE_ALLOW_LAN=1` and `TDMCP_BRIDGE_TOKEN` in TouchDesigner's
-environment, set the same token on the tdmcp server, and restart both. After v0.15.0,
+environment, set the same token on the tdmcp server, and restart both. Since v0.15.1,
 `TDMCP_BRIDGE_ALLOW_LAN` alone is no longer enough. See
 [Security](/reference/architecture#security).
 

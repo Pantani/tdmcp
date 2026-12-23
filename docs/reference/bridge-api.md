@@ -229,7 +229,7 @@ raw-Python fallback. See [Live project search](/guide/live-project-search).
 
 ### Errors and cook metrics
 
-These fields were added after v0.15.0. Reinstall the bridge and update the server together.
+These fields were added in v0.15.1. Reinstall the bridge and update the server together.
 
 - **Script errors.** The error routes also list Python exceptions raised in callbacks and
   extensions, with their traceback and `source: "script"`. TouchDesigner keeps them after a

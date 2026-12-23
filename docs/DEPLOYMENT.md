@@ -83,7 +83,7 @@ repo root and prints install instructions.
 
 ### Verify a downloaded bundle
 
-Releases after v0.15.0 carry a signed build-provenance attestation. Check a bundle with the
+Releases from v0.15.1 on carry a signed build-provenance attestation. Check a bundle with the
 GitHub CLI:
 
 ```bash
