@@ -76,7 +76,8 @@ Reinstall the bridge and update the server together. Everything below is covered
 tests only; none of it has been validated in a live TouchDesigner.
 
 - 🧪 **Bridge security.** Access from another machine now requires `TDMCP_BRIDGE_TOKEN`,
-  the bridge refuses edits to its own component, reinstalling keeps an existing token,
+  the bridge refuses to create, edit, delete or duplicate nodes in its own component
+  (`/api/layout` can still move them), reinstalling keeps an existing token,
   and an exported `.tox` no longer carries local paths.
 - 🧪 **Diagnostics.** Script errors and GLSL compiler logs are reported, idle nodes no
   longer count in cook metrics, and cook counts and times are correct.
