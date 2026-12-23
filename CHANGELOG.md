@@ -11,6 +11,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The roadmap reflects the v0.15.1 release.** It is listed as released, with the npm
   publish still pending, and the signed `.mcpb` build provenance is marked as shipped.
 
+### Fixed
+
+- **Bridge install no longer fails with `CERTIFICATE_VERIFY_FAILED` on affected macOS
+  builds.** Some TouchDesigner builds, such as 2025.33230, look for HTTPS certificates in a
+  folder that doesn't exist. The `.tox` package's **Install** and `td/bootstrap.py` now fall
+  back to the certificates bundled with TouchDesigner, and still verify them. The `.tox`
+  attached to v0.15.1 was replaced on 2026-12-23 with one that has this fix, so download it
+  again if yours fails. The one-line Textport install fetches `bootstrap.py` first, so it still
+  needs the one-time setting described in Troubleshooting.
+
 ## [0.15.1] - 2026-12-23
 
 Bridge security hardening, and diagnostics that report script errors, GLSL logs and cook
